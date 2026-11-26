@@ -1,0 +1,21 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+.DS_Store
+Thumbs.db
+
+# Workspace-only instructions, records and tooling must stay outside this repo.
+AGENTS.md
+AI_LOG.md
+/REQUIREMENTS.md
+/docs/
+/scripts/
+/.vscode/
+/internal/
