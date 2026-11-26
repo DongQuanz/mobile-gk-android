@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phác thảo ExpoFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Layout: một cột tài liệu thiết kế; các khung máy và sơ đồ nằm trong dải cuộn ngang riêng. Bản mô phỏng ứng dụng luôn dùng giao diện sáng của app. */
+:root {
+  --bg: #EFF3F4;
+  --surface: #FFFFFF;
+  --fg: #10293B;
+  --muted: #56687A;
+  --line: #D3DCE1;
+  --accent: #0F8F84;
+  --accent-soft: #DCF0EC;
+  --device: #18262F;
+  --warn-soft: #FFF1DA;
+
+  /* Token của ứng dụng: giữ nguyên ở cả hai theme vì đây là ảnh mô phỏng màn hình app */
+  --a-canvas: #F2F5F7;
+  --a-floor: #FFFFFF;
+  --a-wall: #B4C1C9;
+  --a-corr: #E6EBEE;
+  --a-ink: #10293B;
+  --a-muted: #5B6B78;
+  --a-line: #D8E0E5;
+  --a-brand: #0F8F84;
+  --a-brand-soft: #DCF0EC;
+  --a-open: #14A38B;
+  --a-open-t: #D3F0EA;
+  --a-full: #E39B2D;
+  --a-full-t: #FBE7C6;
+  --a-full-hatch: #B97614;
+  --a-closed: #98A4AE;
+  --a-closed-t: #E4E8EB;
+  --a-interest: #5B5BD6;
+  --a-halo: rgba(15, 143, 132, .30);
+  --a-snack: #1E3343;
+  --a-white: #FFFFFF;
+  --zA: #EEF0FF;
+  --zB: #FDEEF1;
+  --zC: #E8F6EE;
+  --zD: #EAF3FB;
+
+  --f-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --f-app: Roboto, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1820; --surface: #14232D; --fg: #E2EBEF; --muted: #98A9B5; --line: #2A3B46;
+    --accent: #3CC2B3; --accent-soft: #12322F; --device: #04080B; --warn-soft: #3A2C14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1820; --surface: #14232D; --fg: #E2EBEF; --muted: #98A9B5; --line: #2A3B46;
+  --accent: #3CC2B3; --accent-soft: #12322F; --device: #04080B; --warn-soft: #3A2C14;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--f-sans); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.25; margin: 0; }
+p { margin: 0; }
+code, .mono { font-family: var(--f-mono); font-size: .88em; }
+
+/* Đầu trang */
+header.top { padding-block: 48px 28px; display: grid; gap: 14px; border-bottom: 1px solid var(--line); }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-size: clamp(28px, 4.4vw, 42px); font-weight: 700; letter-spacing: -.015em; }
+.lede { max-width: 66ch; color: var(--muted); font-size: 16px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.meta span { font-size: 12.5px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+.meta .pending { background: var(--warn-soft); border-color: transparent; color: var(--fg); }
+
+section { padding-block: 44px 8px; display: grid; gap: 18px; }
+.sec-head { display: grid; gap: 6px; max-width: 70ch; }
+.sec-head .num { font-family: var(--f-mono); font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+h2 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.sec-head p { color: var(--muted); }
+
+.scroller { overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+.plate { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.plate svg.world { display: block; width: 100%; min-width: 760px; height: auto; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 22px; }
+.fact { display: grid; gap: 2px; min-width: 0; }
+.fact b { font-family: var(--f-mono); font-weight: 500; font-size: 13px; color: var(--accent); }
+.fact span { font-size: 13.5px; color: var(--muted); }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.plate h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.plate .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.plate svg.inset { display: block; width: 100%; height: auto; }
+
+/* Khung thiết bị */
+.devices { display: flex; gap: 26px; width: max-content; padding: 4px 2px; }
+.shot { display: grid; gap: 12px; width: 320px; align-content: start; }
+.shot.land { width: 710px; }
+.device { background: var(--device); padding: 10px; border-radius: 34px; box-shadow: 0 18px 40px -22px rgba(9, 25, 35, .55); }
+.land .device { border-radius: 30px; }
+.screen {
+  position: relative; width: 300px; height: 640px; overflow: hidden; border-radius: 25px;
+  background: var(--a-canvas); color: var(--a-ink); font-family: var(--f-app); font-size: 12px; line-height: 1.35;
+}
+.land .screen { width: 690px; height: 320px; border-radius: 21px; }
+.screen svg { display: block; }
+.sbar { position: absolute; top: 0; left: 0; right: 0; height: 22px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 10.5px; font-weight: 500; background: var(--a-floor); }
+.land .sbar { height: 18px; padding: 0 22px; }
+.appbar { position: absolute; top: 22px; left: 0; right: 0; height: 44px; background: var(--a-floor); display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; }
+.appbar .ttl { display: grid; line-height: 1.2; flex: 1; min-width: 0; }
+.appbar .ttl b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.appbar .ttl small { font-size: 10.5px; color: var(--a-muted); }
+.search { position: absolute; top: 66px; left: 0; right: 0; height: 44px; background: var(--a-floor); padding: 4px 12px; }
+.field { height: 34px; border-radius: 17px; background: var(--a-canvas); border: 1px solid var(--a-line); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--a-muted); font-size: 12px; }
+.field.filled { color: var(--a-ink); }
+.chips { position: absolute; top: 110px; left: 0; right: 0; height: 38px; background: var(--a-floor); display: flex; gap: 6px; align-items: center; padding: 0 12px 6px; overflow: hidden; border-bottom: 1px solid var(--a-line); }
+.chip { flex: none; height: 26px; border-radius: 13px; border: 1px solid var(--a-line); padding: 0 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--a-ink); background: var(--a-floor); white-space: nowrap; }
+.chip.on { background: var(--a-brand-soft); border-color: transparent; color: var(--a-brand); font-weight: 500; }
+.banner { position: absolute; top: 148px; left: 0; right: 0; height: 30px; background: var(--a-brand-soft); color: var(--a-ink); display: flex; align-items: center; gap: 6px; padding: 0 8px 0 14px; font-size: 11px; }
+.banner .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.banner .x { font-weight: 500; color: var(--a-brand); display: inline-flex; align-items: center; gap: 2px; }
+.land .topbar { position: absolute; top: 18px; left: 0; right: 0; height: 44px; background: var(--a-floor); border-bottom: 1px solid var(--a-line); display: flex; align-items: center; gap: 8px; padding: 0 12px 0 18px; }
+.land .topbar b { font-size: 14px; font-weight: 700; margin-right: 4px; }
+.land .topbar .field { width: 200px; flex: none; height: 30px; }
+.land .banner { position: absolute; top: 8px; left: 10px; right: auto; height: 26px; border-radius: 13px; padding: 0 10px; box-shadow: 0 2px 6px rgba(16, 41, 59, .12); }
+
+.mapwrap { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.mapwrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fabs { position: absolute; right: 10px; display: grid; gap: 6px; }
+.fab { width: 34px; height: 34px; border-radius: 10px; background: var(--a-floor); display: grid; place-items: center; box-shadow: 0 2px 6px rgba(16, 41, 59, .16); color: var(--a-ink); }
+.minileg { position: absolute; left: 10px; height: 24px; border-radius: 12px; background: var(--a-floor); box-shadow: 0 2px 6px rgba(16, 41, 59, .14); display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 10px; color: var(--a-ink); }
+.minileg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 3px; vertical-align: -1px; }
+
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--a-floor); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 18px -6px rgba(16, 41, 59, .22); padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; }
+.land .sheet { left: auto; right: 0; width: 318px; border-radius: 18px 0 0 0; }
+.handle { width: 34px; height: 4px; border-radius: 2px; background: var(--a-line); margin: 0 auto; flex: none; }
+.tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--a-line); flex: none; }
+.tabs span { padding: 2px 0 6px; font-size: 11.5px; color: var(--a-muted); font-weight: 500; }
+.tabs span.on { color: var(--a-ink); box-shadow: inset 0 -2px 0 var(--a-brand); }
+.tabs em { font-style: normal; display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 3px; border-radius: 8px; background: var(--a-canvas); font-size: 10px; text-align: center; }
+.row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.code { font-family: var(--f-mono); font-size: 10.5px; color: var(--a-muted); }
+.pill { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10px; font-weight: 500; white-space: nowrap; }
+.pill.open { background: var(--a-open-t); color: #0B6F5E; }
+.pill.full { background: var(--a-full-t); color: #8A560B; }
+.pill.closed { background: var(--a-closed-t); color: var(--a-muted); }
+.pill.reg { background: var(--a-ink); color: var(--a-white); }
+.pill.out { background: var(--a-canvas); color: var(--a-muted); border: 1px dashed var(--a-closed); }
+.pill.int { background: #E8E8FB; color: var(--a-interest); }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.t1 { font-size: 13.5px; font-weight: 500; line-height: 1.3; color: var(--a-ink); }
+.clip1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint { color: var(--a-muted); font-size: 11.5px; }
+.actions { display: flex; gap: 8px; flex: none; }
+.btn { height: 30px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.btn.pri { background: var(--a-brand); color: var(--a-white); flex: 1; }
+.btn.sec { border: 1px solid var(--a-line); color: var(--a-ink); }
+.btn.sec.on { border-color: transparent; background: #E8E8FB; color: var(--a-interest); }
+.btn.ghost { color: var(--a-brand); padding: 0 8px; }
+.kv { display: grid; grid-template-columns: 64px 1fr; gap: 3px 8px; font-size: 11px; }
+.kv dt { color: var(--a-muted); }
+.kv dd { margin: 0; color: var(--a-ink); min-width: 0; }
+.cap { display: grid; gap: 3px; font-size: 10.5px; color: var(--a-muted); }
+.bar { height: 5px; border-radius: 3px; background: var(--a-corr); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--a-open); border-radius: 3px; }
+.abstract { font-size: 11px; color: var(--a-muted); max-height: 44px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.confirm { margin-top: auto; border-radius: 14px; background: var(--a-canvas); border: 1px solid var(--a-line); padding: 10px 12px; display: grid; gap: 6px; flex: none; }
+.confirm b { font-size: 12px; }
+.confirm .small { font-size: 10.5px; color: var(--a-muted); }
+.list { display: grid; gap: 0; }
+.item { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--a-line); }
+.item .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-family: var(--f-mono); font-size: 9.5px; font-weight: 500; }
+.item .tags { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+.item .rm { color: var(--a-muted); display: grid; place-items: center; width: 24px; height: 24px; }
+.grouplabel { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--a-muted); margin-top: 4px; }
+.snack { position: absolute; left: 10px; bottom: 10px; background: var(--a-snack); color: var(--a-white); border-radius: 8px; height: 32px; display: flex; align-items: center; gap: 14px; padding: 0 12px; font-size: 11px; box-shadow: 0 4px 12px rgba(16, 41, 59, .3); }
+.snack b { color: #7FE0D3; font-weight: 500; letter-spacing: .04em; }
+.ico { width: 16px; height: 16px; flex: none; }
+.ico.s { width: 13px; height: 13px; }
+
+figcaption { display: grid; gap: 6px; font-size: 13.5px; }
+.cap-head { display: flex; align-items: baseline; gap: 8px; }
+.step { font-family: var(--f-mono); font-size: 12px; font-weight: 500; color: var(--accent); }
+figcaption b { font-size: 14.5px; font-weight: 600; }
+figcaption ul { margin: 0; padding-left: 18px; color: var(--muted); display: grid; gap: 3px; }
+
+/* Luồng */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: none; }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.node { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 12px; display: grid; gap: 5px; align-content: start; min-width: 0; }
+.node .k { font-family: var(--f-mono); font-size: 12px; color: var(--accent); font-weight: 500; }
+.node b { font-size: 14.5px; font-weight: 600; }
+.node p { font-size: 13px; color: var(--muted); }
+.node .state { font-family: var(--f-mono); font-size: 11.5px; color: var(--fg); background: var(--accent-soft); border-radius: 6px; padding: 3px 7px; margin-top: 3px; overflow-wrap: anywhere; }
+.node.goal { border-color: var(--accent); }
+.branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.branch { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; display: grid; gap: 2px; min-width: 0; }
+.branch b { font-size: 13.5px; font-weight: 600; }
+.branch span { font-size: 13px; color: var(--muted); }
+.branch.w { border-left-color: var(--a-full); }
+.branch.c { border-left-color: var(--a-closed); }
+.branch.o { border-left-color: var(--accent); }
+
+/* Ký hiệu */
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 24px; }
+.lg { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; min-width: 0; }
+.lg svg { width: 44px; height: 28px; }
+.lg b { font-size: 13.5px; font-weight: 600; display: block; }
+.lg span { font-size: 12.5px; color: var(--muted); }
+.lgroup { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); grid-column: 1 / -1; margin-top: 6px; }
+.lods { display: flex; gap: 14px; width: max-content; }
+.lod { display: grid; gap: 6px; width: 300px; }
+.lod .frame { width: 300px; height: 190px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); position: relative; background: var(--a-canvas); }
+.lod .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lod b { font-size: 13.5px; font-weight: 600; }
+.lod span { font-size: 12.5px; color: var(--muted); }
+
+/* Quyết định */
+.qs { display: grid; gap: 10px; }
+.q { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.q .id { font-family: var(--f-mono); font-weight: 500; color: var(--accent); font-size: 14px; }
+.q b { font-size: 14.5px; font-weight: 600; display: block; margin-bottom: 4px; }
+.q .rec { font-size: 13.5px; }
+.q .rec::before { content: "Đề xuất · "; font-weight: 600; color: var(--accent); }
+.q .alt { font-size: 13px; color: var(--muted); margin-top: 3px; }
+footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+
+/* Lớp vẽ sơ đồ */
+.m-canvas { fill: var(--a-canvas); }
+.m-floor { fill: var(--a-floor); stroke: var(--a-wall); }
+.m-corr { fill: var(--a-corr); }
+.m-zA { fill: var(--zA); } .m-zB { fill: var(--zB); } .m-zC { fill: var(--zC); } .m-zD { fill: var(--zD); }
+.m-desk { fill: var(--a-corr); stroke: var(--a-wall); }
+.m-door { fill: var(--a-floor); }
+.m-entry { fill: var(--a-brand); }
+.m-stage { fill: var(--a-ink); opacity: .14; }
+.v.st-open { fill: var(--a-open-t); stroke: var(--a-open); }
+.v.st-full { fill: var(--a-full-t); stroke: var(--a-full); }
+.v.st-closed { fill: var(--a-closed-t); stroke: var(--a-closed); }
+.v.st-none { fill: var(--a-floor); stroke: var(--a-closed); }
+.b.st-open { fill: var(--a-open); }
+.b.st-full { fill: var(--a-full); }
+.b.st-closed { fill: var(--a-closed); }
+.b.st-none { fill: var(--a-floor); stroke: var(--a-closed); }
+.m-hatch { fill: var(--a-full-hatch); opacity: .42; }
+.m-dim { opacity: .22; }
+.m-halo { fill: none; stroke: var(--a-halo); }
+.m-ring { fill: none; stroke: var(--a-ink); }
+.m-int { fill: var(--a-interest); stroke: var(--a-floor); }
+.m-reg { fill: var(--a-ink); stroke: var(--a-floor); }
+.m-white { fill: var(--a-white); }
+.m-wstroke { fill: none; stroke: var(--a-white); stroke-linecap: round; stroke-linejoin: round; }
+.m-lock { fill: var(--a-muted); }
+.m-lockarc { fill: none; stroke: var(--a-muted); }
+.t { font-family: var(--f-app); fill: var(--a-ink); }
+.t-m { fill: var(--a-muted); }
+.t-w { fill: var(--a-white); }
+.t-mono { font-family: var(--f-mono); }
+.t-halo { paint-order: stroke; stroke: var(--a-floor); stroke-linejoin: round; }
+.r-tick { stroke: var(--muted); }
+.r-txt { font-family: var(--f-mono); fill: var(--muted); }
+.d-line { stroke: var(--accent); fill: none; }
+.d-txt { font-family: var(--f-mono); fill: var(--accent); }
+.d-bg { fill: var(--surface); }
+.d-arrow { fill: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .m-ring { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+}
+</style>
+</head>
+<body>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-bm" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bmf" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">ExpoFlow · Thiết kế trải nghiệm · v0.1</div>
+  <h1>Sơ đồ hội nghị khoa học, từ khám phá đến đăng ký</h1>
+  <p class="lede">Bản phác thảo bố cục sơ đồ, màn hình dọc và ngang, cùng luồng người tham dự đi từ toàn cảnh đến một đăng ký mẫu. Mọi sơ đồ trên trang được vẽ từ cùng bảng tọa độ trong đặc tả, theo đúng tỷ lệ của từng khung máy.</p>
+  <div class="meta">
+    <span>27/11/2026</span>
+    <span class="pending">Chờ sinh viên duyệt</span>
+    <span>180 đối tượng trên một Canvas</span>
+    <span>Bản đồ 2000 × 1360 u</span>
+    <span>Khung giờ demo 09:00–10:30</span>
+  </div>
+</header>
+
+<section id="map">
+  <div class="sec-head">
+    <span class="num">01 · Bố cục sơ đồ</span>
+    <h2>Ba dải ngang nối bằng một trục chính</h2>
+    <p>Hội trường ở dải trên, khu poster ở sảnh giữa, phòng họp ở dải dưới. Người đi từ lối vào theo trục chính rộng 120 u, rẽ vào hành lang Bắc hoặc Nam. Mỗi khu poster nằm ngay dưới hội trường cùng chủ đề.</p>
+  </div>
+  <div class="plate scroller">
+    <svg class="world" id="world" role="img" aria-label="Sơ đồ toàn tầng với thước tọa độ"></svg>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>4 hội trường · 420 × 320</b><span>H1–H4, vạch sân khấu ở cạnh trên, cửa mở ra hành lang Bắc.</span></div>
+    <div class="fact"><b>168 bảng poster · 50 × 24</b><span>4 khu × 42 bảng, 7 cột × 6 hàng, hai hàng quay lưng thành một cặp.</span></div>
+    <div class="fact"><b>8 phòng họp · 205 × 240</b><span>R1–R4 bên trái trục, R5–R8 bên phải, cửa mở ra hành lang Nam.</span></div>
+    <div class="fact"><b>Mốc không tính đối tượng</b><span>Lối vào, check-in, quầy thông tin, nhãn khu và hành lang.</span></div>
+  </div>
+  <div class="split">
+    <div class="plate">
+      <h3>Lưới bảng trong một khu</h3>
+      <svg class="inset" id="zoneInset" role="img" aria-label="Khu A với kích thước bảng và lối đi"></svg>
+      <p class="note">Bảng thứ n: <code>p = ⌊(n−1)/14⌋</code> là cặp hàng, <code>r = ⌊((n−1) mod 14)/7⌋</code> là hàng trong cặp, <code>c = (n−1) mod 7</code> là cột; <code>x = zx + 17 + 56·c</code>, <code>y = zy + 56 + 116·p + 26·r</code>. Phiên và sức chứa ghi ở lề dưới khu.</p>
+    </div>
+    <div class="plate">
+      <h3>Phân bổ tình trạng trong dữ liệu mẫu</h3>
+      <div class="legend" style="grid-template-columns:minmax(0,1fr)">
+        <div class="lg"><svg viewBox="0 0 44 28"><rect class="b st-open" x="4" y="7" width="36" height="14" rx="3"/></svg><div><b>Còn nhận · 8 phiên</b><span>H1, H3, R1, R3, R5, R7, poster P-A, P-B</span></div></div>
+        <div class="lg"><svg viewBox="0 0 44 28"><defs><pattern id="lgH1" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect class="m-hatch" width="1.8" height="5"/></pattern></defs><rect class="b st-full" x="4" y="7" width="36" height="14" rx="3"/><rect x="4" y="7" width="36" height="14" rx="3" fill="url(#lgH1)"/></svg><div><b>Đủ chỗ · 3 phiên</b><span>H2, R2, poster P-C</span></div></div>
+        <div class="lg"><svg viewBox="0 0 44 28"><rect class="b st-closed" x="4" y="7" width="36" height="14" rx="3"/></svg><div><b>Đóng đăng ký · 3 phiên</b><span>H4, R4, poster P-D</span></div></div>
+        <div class="lg"><svg viewBox="0 0 44 28"><rect class="b st-none" x="4" y="7" width="36" height="14" rx="3" stroke-width="1.2" stroke-dasharray="3 2"/></svg><div><b>Không có phiên</b><span>R6, R8 và bảng D-39 đến D-42</span></div></div>
+      </div>
+      <p class="note">Mỗi trạng thái đều có sẵn trong dữ liệu ban đầu, nên video demo không cần bước chuẩn bị.</p>
+    </div>
+  </div>
+</section>
+
+<section id="portrait">
+  <div class="sec-head">
+    <span class="num">02 · Màn hình dọc · 360 × 780 dp</span>
+    <h2>Bản đồ chiếm phần giữa, Bottom Sheet hai nấc</h2>
+    <p>Vùng nhìn hiệu dụng nằm giữa thanh công cụ và sheet thu gọn; Fit và Reset View căn theo vùng này. Khi mở rộng, sheet dừng lại để bản đồ còn ít nhất 160 dp.</p>
+  </div>
+  <div class="scroller">
+    <div class="devices">
+
+      <!-- P1 · S0 -->
+      <figure class="shot" style="margin:0">
+        <div class="device"><div class="screen">
+          <div class="sbar"><span>9:41</span><span>▮▮ 82%</span></div>
+          <div class="appbar"><div class="ttl"><b>ExpoFlow</b><small>Hội nghị Khoa học 2026 · 09:00–10:30</small></div><svg class="ico"><use href="#i-more"/></svg></div>
+          <div class="search"><div class="field"><svg class="ico s"><use href="#i-search"/></svg>Tìm phiên, bài poster, tác giả</div></div>
+          <div class="chips"><span class="chip">Loại<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Khu<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Chủ đề<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Tình trạng<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip"><svg class="ico s"><use href="#i-bm"/></svg>Quan tâm</span></div>
+          <div class="mapwrap" style="top:148px">
+            <svg class="map" data-inset="0,0,112,0" data-cam="fit" data-lod="0"></svg>
+            <div class="fabs" style="bottom:124px"><span class="fab"><svg class="ico"><use href="#i-info"/></svg></span><span class="fab"><svg class="ico"><use href="#i-reset"/></svg></span><span class="fab"><svg class="ico"><use href="#i-plus"/></svg></span><span class="fab"><svg class="ico"><use href="#i-minus"/></svg></span></div>
+            <div class="minileg" style="bottom:124px"><span><i style="background:var(--a-open)"></i>Mở</span><span><i style="background:var(--a-full)"></i>Đủ</span><span><i style="background:var(--a-closed)"></i>Đóng</span><span><i style="background:var(--a-floor);border:1px dashed var(--a-closed)"></i>Trống</span></div>
+          </div>
+          <div class="sheet" style="height:112px">
+            <div class="handle"></div>
+            <div class="tabs"><span class="on">Chi tiết</span><span>Quan tâm<em>0</em></span></div>
+            <p class="hint">Chạm hội trường, phòng hoặc bảng poster để xem chi tiết.</p>
+            <div class="row" style="gap:10px;font-size:11px"><span class="row" style="gap:4px"><i class="dot" style="background:var(--a-open)"></i>8 phiên còn nhận</span><span class="hint" style="font-size:11px">0 quan tâm · 0 đã đăng ký</span></div>
+          </div>
+        </div></div>
+        <figcaption><div class="cap-head"><span class="step">S0</span><b>Mở ứng dụng, toàn cảnh</b></div>
+          <ul><li>Mức L0: nền khu, nhãn khu lớn, mã địa điểm; bảng poster là ô màu.</li><li>Chú thích rút gọn luôn sẵn, chạm để mở thẻ đầy đủ.</li><li>fitScale ≈ 0,17 với màn 360 dp.</li></ul></figcaption>
+      </figure>
+
+      <!-- P2 · S1–S2 -->
+      <figure class="shot" style="margin:0">
+        <div class="device"><div class="screen">
+          <div class="sbar"><span>9:42</span><span>▮▮ 82%</span></div>
+          <div class="appbar"><div class="ttl"><b>ExpoFlow</b><small>Hội nghị Khoa học 2026 · 09:00–10:30</small></div><svg class="ico"><use href="#i-more"/></svg></div>
+          <div class="search"><div class="field"><svg class="ico s"><use href="#i-search"/></svg>Tìm phiên, bài poster, tác giả</div></div>
+          <div class="chips"><span class="chip">Loại<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Khu<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip on"><svg class="ico s"><use href="#i-check"/></svg>Y sinh và sức khỏe</span><span class="chip">Tình trạng<svg class="ico s"><use href="#i-down"/></svg></span></div>
+          <div class="banner"><span class="grow">Đang lọc: Y sinh và sức khỏe · <b>45 kết quả</b></span><span class="x"><svg class="ico s"><use href="#i-x"/></svg>Xóa</span></div>
+          <div class="mapwrap" style="top:178px">
+            <svg class="map" data-inset="0,0,112,0" data-cam="730,632,0.62" data-lod="1" data-sel="B-17" data-match="topic:B"></svg>
+            <div class="fabs" style="bottom:124px"><span class="fab"><svg class="ico"><use href="#i-info"/></svg></span><span class="fab"><svg class="ico"><use href="#i-reset"/></svg></span><span class="fab"><svg class="ico"><use href="#i-plus"/></svg></span><span class="fab"><svg class="ico"><use href="#i-minus"/></svg></span></div>
+          </div>
+          <div class="sheet" style="height:112px">
+            <div class="handle"></div>
+            <div class="row"><span class="code">B-17 · Khu B</span><span class="pill open"><i class="dot" style="background:var(--a-open)"></i>Còn nhận · 64/80</span></div>
+            <p class="t1 clip1">Phát hiện sớm bệnh võng mạc tiểu đường bằng mô hình nhẹ</p>
+            <div class="actions"><span class="btn sec"><svg class="ico s"><use href="#i-bm"/></svg>Quan tâm</span><span class="btn pri">Đăng ký phiên P-B</span></div>
+          </div>
+        </div></div>
+        <figcaption><div class="cap-head"><span class="step">S1–S2</span><b>Lọc theo chủ đề, chạm chọn bảng</b></div>
+          <ul><li>Mục không khớp mờ 22% nhưng vẫn chạm được.</li><li>Dải kết quả nêu điều kiện, số kết quả và nút Xóa.</li><li>Sheet thu gọn đổi sang tóm tắt của B-17 ngay khi chạm.</li></ul></figcaption>
+      </figure>
+
+      <!-- P3 · S3–S5 -->
+      <figure class="shot" style="margin:0">
+        <div class="device"><div class="screen">
+          <div class="sbar"><span>9:43</span><span>▮▮ 81%</span></div>
+          <div class="appbar"><div class="ttl"><b>ExpoFlow</b><small>Hội nghị Khoa học 2026 · 09:00–10:30</small></div><svg class="ico"><use href="#i-more"/></svg></div>
+          <div class="search"><div class="field"><svg class="ico s"><use href="#i-search"/></svg>Tìm phiên, bài poster, tác giả</div></div>
+          <div class="chips"><span class="chip">Loại<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Khu<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip on"><svg class="ico s"><use href="#i-check"/></svg>Y sinh và sức khỏe</span><span class="chip">Tình trạng<svg class="ico s"><use href="#i-down"/></svg></span></div>
+          <div class="banner"><span class="grow">Đang lọc: Y sinh và sức khỏe · <b>45 kết quả</b></span><span class="x"><svg class="ico s"><use href="#i-x"/></svg>Xóa</span></div>
+          <div class="mapwrap" style="top:178px">
+            <svg class="map" data-inset="0,0,329,0" data-cam="674,624,1.05" data-lod="2" data-sel="B-17" data-interest="B-17" data-match="topic:B"></svg>
+            <div class="fabs" style="bottom:341px"><span class="fab"><svg class="ico"><use href="#i-info"/></svg></span><span class="fab"><svg class="ico"><use href="#i-reset"/></svg></span></div>
+          </div>
+          <div class="sheet" style="height:329px">
+            <div class="handle"></div>
+            <div class="tabs"><span class="on">Chi tiết</span><span>Quan tâm<em>1</em></span></div>
+            <div class="row"><span class="code">B-17 · Bảng poster · Khu B</span><span class="pill int"><svg class="ico s"><use href="#i-bmf"/></svg>Quan tâm</span></div>
+            <p class="t1">Phát hiện sớm bệnh võng mạc tiểu đường bằng mô hình nhẹ trên điện thoại</p>
+            <dl class="kv" style="margin:0"><dt>Tác giả</dt><dd>Trần Thu Hà, Lý Minh Khoa</dd><dt>Đơn vị</dt><dd>Viện Công nghệ Y sinh (mẫu)</dd><dt>Phiên</dt><dd>P-B · Poster Y sinh · 09:00–10:30</dd></dl>
+            <div class="cap"><div class="row" style="justify-content:space-between"><span>Sức chứa phiên P-B</span><span class="mono" style="color:var(--a-ink)">64/80</span></div><div class="bar"><i style="width:80%"></i></div></div>
+            <p class="abstract">Nghiên cứu đề xuất mô hình phân loại ảnh đáy mắt dung lượng dưới 5 MB, chạy trực tiếp trên điện thoại tầm trung, hỗ trợ sàng lọc tại trạm y tế xã khi không có kết nối mạng ổn định…</p>
+            <div class="confirm">
+              <b>Xác nhận đăng ký mẫu</b>
+              <span class="small">P-B · Poster Y sinh và sức khỏe · 09:00–10:30 · Khu B. Dữ liệu giả lập, không gửi đi đâu.</span>
+              <div class="actions"><span class="btn sec">Hủy</span><span class="btn pri"><svg class="ico s"><use href="#i-check"/></svg>Xác nhận</span></div>
+            </div>
+          </div>
+        </div></div>
+        <figcaption><div class="cap-head"><span class="step">S3–S5</span><b>Xem chi tiết, quan tâm, xác nhận</b></div>
+          <ul><li>Sheet mở rộng dừng để bản đồ còn 160 dp; B-17 được căn vào phần còn thấy.</li><li>Huy hiệu dấu trang vẽ chồng, màu tình trạng giữ nguyên.</li><li>Thẻ xác nhận nằm trong sheet, giữ được khi xoay.</li></ul></figcaption>
+      </figure>
+
+      <!-- P4 · S7 -->
+      <figure class="shot" style="margin:0">
+        <div class="device"><div class="screen">
+          <div class="sbar"><span>9:45</span><span>▮▮ 81%</span></div>
+          <div class="appbar"><div class="ttl"><b>ExpoFlow</b><small>Hội nghị Khoa học 2026 · 09:00–10:30</small></div><svg class="ico"><use href="#i-more"/></svg></div>
+          <div class="search"><div class="field"><svg class="ico s"><use href="#i-search"/></svg>Tìm phiên, bài poster, tác giả</div></div>
+          <div class="chips"><span class="chip">Loại<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Khu<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip on"><svg class="ico s"><use href="#i-check"/></svg>Y sinh và sức khỏe</span><span class="chip">Tình trạng<svg class="ico s"><use href="#i-down"/></svg></span></div>
+          <div class="banner"><span class="grow">Đang lọc: Y sinh và sức khỏe · <b>45 kết quả</b></span><span class="x"><svg class="ico s"><use href="#i-x"/></svg>Xóa</span></div>
+          <div class="mapwrap" style="top:178px">
+            <svg class="map" data-inset="0,0,329,0" data-cam="760,560,0.2" data-lod="0" data-sel="B-17" data-interest="B-17,H1,R2" data-reg="P-B" data-match="topic:B"></svg>
+            <div class="fabs" style="bottom:341px"><span class="fab"><svg class="ico"><use href="#i-info"/></svg></span><span class="fab"><svg class="ico"><use href="#i-reset"/></svg></span></div>
+          </div>
+          <div class="sheet" style="height:329px">
+            <div class="handle"></div>
+            <div class="tabs"><span>Chi tiết</span><span class="on">Quan tâm<em>3</em></span></div>
+            <p class="hint" style="font-size:11px">2 mục nằm ngoài bộ lọc hiện tại. Chạm một mục để định vị.</p>
+            <div class="list">
+              <div class="item"><span class="ic" style="background:var(--a-open-t);color:#0B6F5E">B-17</span><div style="min-width:0"><div class="t1 clip1" style="font-size:12.5px">Phát hiện sớm bệnh võng mạc tiểu đường…</div><div class="tags"><span class="pill reg"><svg class="ico s"><use href="#i-check"/></svg>Đã đăng ký P-B</span></div></div><span class="rm"><svg class="ico s"><use href="#i-x"/></svg></span></div>
+              <div class="item"><span class="ic" style="background:var(--a-open-t);color:#0B6F5E">H1</span><div style="min-width:0"><div class="t1 clip1" style="font-size:12.5px">Keynote: AI cho khám phá vật liệu</div><div class="tags"><span class="pill open">Còn nhận · 412/500</span><span class="pill out">Ngoài bộ lọc</span></div></div><span class="rm"><svg class="ico s"><use href="#i-x"/></svg></span></div>
+              <div class="item"><span class="ic" style="background:var(--a-full-t);color:#8A560B">R2</span><div style="min-width:0"><div class="t1 clip1" style="font-size:12.5px">Mô hình khí hậu khu vực</div><div class="tags"><span class="pill full">Đủ chỗ · 40/40</span><span class="pill out">Ngoài bộ lọc</span></div></div><span class="rm"><svg class="ico s"><use href="#i-x"/></svg></span></div>
+            </div>
+            <span class="grouplabel">Phiên đã đăng ký · 1</span>
+            <div class="row" style="font-size:11.5px"><svg class="ico s" style="color:var(--a-ink)"><use href="#i-check"/></svg><span><b style="font-weight:500">P-B</b> Poster Y sinh · 09:00–10:30 · từ B-17</span></div>
+          </div>
+        </div></div>
+        <figcaption><div class="cap-head"><span class="step">S7</span><b>Xem lại danh sách quan tâm</b></div>
+          <ul><li>Bộ lọc chỉ đổi hiển thị: H1 và R2 vẫn trong danh sách, có nhãn ngoài bộ lọc.</li><li>Nút ✕ bỏ quan tâm, không hủy đăng ký.</li><li>Đăng ký theo phiên hiển thị riêng, không trùng.</li></ul></figcaption>
+      </figure>
+
+    </div>
+  </div>
+</section>
+
+<section id="landscape">
+  <div class="sec-head">
+    <span class="num">03 · Màn hình ngang · 780 × 360 dp</span>
+    <h2>Một hàng công cụ, sheet neo bên phải</h2>
+    <p>Chiều cao chỉ còn khoảng 312 dp nên tiêu đề, tìm kiếm và chip lọc gộp vào một hàng. Sheet rộng 360 dp ở góc phải; vùng nhìn hiệu dụng là phần bản đồ bên trái cột sheet.</p>
+  </div>
+  <div class="scroller">
+    <div class="devices">
+
+      <figure class="shot land" style="margin:0">
+        <div class="device"><div class="screen">
+          <div class="sbar"><span>9:41</span><span>▮▮ 82%</span></div>
+          <div class="topbar"><b>ExpoFlow</b><div class="field"><svg class="ico s"><use href="#i-search"/></svg>Tìm phiên, bài, tác giả</div><span class="chip">Loại<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Khu<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Chủ đề<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Tình trạng<svg class="ico s"><use href="#i-down"/></svg></span></div>
+          <div class="mapwrap" style="top:62px">
+            <svg class="map" data-inset="0,318,0,0" data-cam="fit" data-lod="0"></svg>
+            <div class="fabs" style="right:330px;bottom:12px"><span class="fab"><svg class="ico"><use href="#i-info"/></svg></span><span class="fab"><svg class="ico"><use href="#i-reset"/></svg></span><span class="fab"><svg class="ico"><use href="#i-plus"/></svg></span><span class="fab"><svg class="ico"><use href="#i-minus"/></svg></span></div>
+            <div class="minileg" style="bottom:12px"><span><i style="background:var(--a-open)"></i>Mở</span><span><i style="background:var(--a-full)"></i>Đủ</span><span><i style="background:var(--a-closed)"></i>Đóng</span><span><i style="background:var(--a-floor);border:1px dashed var(--a-closed)"></i>Trống</span></div>
+          </div>
+          <div class="sheet" style="height:99px">
+            <div class="handle"></div>
+            <div class="tabs"><span class="on">Chi tiết</span><span>Quan tâm<em>0</em></span></div>
+            <p class="hint">Chạm hội trường, phòng hoặc bảng poster để xem chi tiết.</p>
+          </div>
+        </div></div>
+        <figcaption><div class="cap-head"><span class="step">S0</span><b>Toàn cảnh khi cầm ngang</b></div>
+          <ul><li>Bản đồ fit vào phần bên trái cột sheet, fitScale ≈ 0,20.</li><li>Sheet thu gọn chỉ chiếm góc dưới phải, phần trên cột vẫn là bản đồ.</li></ul></figcaption>
+      </figure>
+
+      <figure class="shot land" style="margin:0">
+        <div class="device"><div class="screen">
+          <div class="sbar"><span>9:44</span><span>▮▮ 81%</span></div>
+          <div class="topbar"><b>ExpoFlow</b><div class="field"><svg class="ico s"><use href="#i-search"/></svg>Tìm phiên, bài, tác giả</div><span class="chip">Loại<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip">Khu<svg class="ico s"><use href="#i-down"/></svg></span><span class="chip on"><svg class="ico s"><use href="#i-check"/></svg>Y sinh và sức khỏe</span><span class="chip">Tình trạng<svg class="ico s"><use href="#i-down"/></svg></span></div>
+          <div class="mapwrap" style="top:62px">
+            <svg class="map" data-inset="0,318,0,0" data-cam="700,600,0.62" data-lod="1" data-sel="B-17" data-interest="B-17,H1,R2" data-reg="P-B" data-match="topic:B"></svg>
+            <div class="banner"><span class="grow">Y sinh và sức khỏe · <b>45</b></span><span class="x"><svg class="ico s"><use href="#i-x"/></svg></span></div>
+            <div class="fabs" style="right:330px;top:8px"><span class="fab"><svg class="ico"><use href="#i-info"/></svg></span><span class="fab"><svg class="ico"><use href="#i-reset"/></svg></span></div>
+            <div class="snack"><span>Đã đăng ký phiên P-B</span><b>XEM</b></div>
+          </div>
+          <div class="sheet" style="top:70px">
+            <div class="handle"></div>
+            <div class="tabs"><span class="on">Chi tiết</span><span>Quan tâm<em>3</em></span></div>
+            <div class="row"><span class="code">B-17 · Bảng poster · Khu B</span><span class="pill reg"><svg class="ico s"><use href="#i-check"/></svg>Đã đăng ký</span></div>
+            <p class="t1">Phát hiện sớm bệnh võng mạc tiểu đường bằng mô hình nhẹ trên điện thoại</p>
+            <dl class="kv" style="margin:0"><dt>Tác giả</dt><dd>Trần Thu Hà, Lý Minh Khoa</dd><dt>Phiên</dt><dd>P-B · 09:00–10:30 · 65/80</dd></dl>
+            <div class="actions" style="margin-top:auto"><span class="btn sec on"><svg class="ico s"><use href="#i-bmf"/></svg>Đã quan tâm</span><span class="btn ghost">Hủy đăng ký</span></div>
+          </div>
+        </div></div>
+        <figcaption><div class="cap-head"><span class="step">S6</span><b>Sau khi đăng ký và xoay ngang</b></div>
+          <ul><li>Giữ lựa chọn, quan tâm, đăng ký, bộ lọc, tab và nấc sheet; tâm bản đồ và tỷ lệ tương đối được giới hạn lại theo kích thước mới.</li><li>Huy hiệu ✓ nằm trên nhãn khu B vì đăng ký thuộc poster session, không thuộc riêng bảng.</li><li>Sheet mở rộng đến sát thanh công cụ, bản đồ bên trái vẫn tương tác được.</li></ul></figcaption>
+      </figure>
+
+    </div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-head">
+    <span class="num">04 · Luồng chính</span>
+    <h2>Tám bước từ toàn cảnh đến đăng ký</h2>
+    <p>Mỗi bước ghi thay đổi tương ứng trong <code>MapUiState</code>. Canvas và Bottom Sheet chỉ đọc trạng thái này, nên hai phía luôn khớp nhau.</p>
+  </div>
+  <div class="flow">
+    <div class="node"><span class="k">S0</span><b>Mở ứng dụng</b><p>Toàn cảnh vừa vùng nhìn, sheet hiển thị số phiên còn nhận.</p><span class="state">camera = fit</span></div>
+    <div class="node"><span class="k">S1</span><b>Khám phá</b><p>Pan, pinch, chạm nền khu để zoom vào khu, tìm từ khóa hoặc bật chip lọc.</p><span class="state">filter.topics = {B}</span></div>
+    <div class="node"><span class="k">S2</span><b>Chọn đối tượng</b><p>Chạm B-17: viền chọn xuất hiện, sheet thu gọn đổi sang tóm tắt.</p><span class="state">selectedObjectId = B-17</span></div>
+    <div class="node"><span class="k">S3</span><b>Xem chi tiết</b><p>Kéo sheet lên: tác giả, đơn vị, tóm tắt, phiên P-B và sức chứa.</p><span class="state">sheetState = EXPANDED</span></div>
+    <div class="node"><span class="k">S4</span><b>Quan tâm</b><p>Nhấn Quan tâm: huy hiệu dấu trang hiện trên Canvas, tab tăng lên 1.</p><span class="state">interestIds += B-17</span></div>
+    <div class="node"><span class="k">S5</span><b>Xác nhận</b><p>Nhấn Đăng ký phiên: thẻ xác nhận nêu phiên, giờ, khu và ghi chú dữ liệu mẫu.</p><span class="state">pendingSessionId = P-B</span></div>
+    <div class="node goal"><span class="k">S6</span><b>Hoàn tất</b><p>Snackbar xác nhận, nút chuyển thành Đã đăng ký, sức chứa thành 65/80.</p><span class="state">registeredSessionIds += P-B</span></div>
+    <div class="node"><span class="k">S7</span><b>Xem lại</b><p>Tab Quan tâm liệt kê mục đã lưu và phiên đã đăng ký; chạm để định vị.</p><span class="state">sheetTab = INTEREST</span></div>
+  </div>
+  <div class="branches">
+    <div class="branch w"><b>Phiên đủ chỗ</b><span>Nút đăng ký bị vô hiệu kèm lý do “Đủ chỗ · 80/80”; vẫn cho Quan tâm.</span></div>
+    <div class="branch c"><b>Phiên đóng đăng ký</b><span>Nút bị vô hiệu kèm lý do “Đã đóng đăng ký”.</span></div>
+    <div class="branch c"><b>Không có phiên, bảng trống</b><span>Ẩn nút đăng ký, hiển thị “Chưa có phiên trong khung giờ này”.</span></div>
+    <div class="branch o"><b>Đã đăng ký qua bảng khác</b><span>Mở B-03 thấy “Đã đăng ký P-B (từ B-17)”; không tạo đăng ký thứ hai.</span></div>
+    <div class="branch o"><b>Mục ngoài bộ lọc</b><span>Vẫn mở chi tiết, kèm dòng “Mục này nằm ngoài bộ lọc hiện tại · Xóa lọc”.</span></div>
+    <div class="branch o"><b>Xoay ở bước xác nhận</b><span>Thẻ xác nhận còn nguyên nhờ pendingSessionId nằm trong trạng thái.</span></div>
+  </div>
+</section>
+
+<section id="legend">
+  <div class="sec-head">
+    <span class="num">05 · Ký hiệu và mức chi tiết</span>
+    <h2>Màu gốc cho tình trạng, lớp chồng cho thao tác</h2>
+    <p>Bỏ một lớp chồng không làm đổi màu gốc. Mỗi tình trạng có thêm vân, khóa hoặc nét đứt để không phụ thuộc hoàn toàn vào màu.</p>
+  </div>
+  <div class="legend">
+    <span class="lgroup">Lớp chồng</span>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="m-halo" x="6" y="6" width="32" height="16" rx="4" stroke-width="6"/><rect class="b st-open" x="6" y="6" width="32" height="16" rx="3"/><rect class="m-ring" x="5" y="5" width="34" height="18" rx="4" stroke-width="2.2"/></svg><div><b>Đang chọn</b><span>Viền xanh đậm 3 dp và quầng sáng; vẫn rõ khi bị lọc.</span></div></div>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="b st-open" x="4" y="7" width="32" height="16" rx="3"/><circle class="m-int" cx="35" cy="8" r="6.5" stroke-width="1.5"/><path class="m-white" d="M32.8 5.2h4.4v6l-2.2-1.6-2.2 1.6z"/></svg><div><b>Quan tâm</b><span>Huy hiệu dấu trang màu chàm.</span></div></div>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="b st-open" x="4" y="7" width="32" height="16" rx="3"/><circle class="m-reg" cx="35" cy="8" r="6.5" stroke-width="1.5"/><path class="m-wstroke" d="M32 8.2l2.2 2.1 3.8-4" stroke-width="1.6"/></svg><div><b>Đã đăng ký</b><span>Huy hiệu ✓; poster session gắn trên nhãn khu.</span></div></div>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="m-canvas" width="44" height="28" rx="6"/><rect class="b st-open m-dim" x="4" y="7" width="36" height="14" rx="3"/></svg><div><b>Ngoài bộ lọc</b><span>Mờ 22%, vẫn chạm được để xem lý do.</span></div></div>
+    <span class="lgroup">Hình dạng theo loại</span>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="v st-open" x="3" y="3" width="38" height="22" rx="4" stroke-width="1.5"/><rect class="m-stage" x="11" y="6" width="22" height="3" rx="1.5"/></svg><div><b>Hội trường</b><span>Khối lớn, vạch sân khấu phía trên.</span></div></div>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="v st-open" x="10" y="3" width="24" height="22" rx="3" stroke-width="1.5"/></svg><div><b>Phòng họp</b><span>Nền nhạt, viền đậm cùng tông tình trạng.</span></div></div>
+    <div class="lg"><svg viewBox="0 0 44 28"><rect class="b st-open" x="4" y="6" width="11" height="6" rx="1.2"/><rect class="b st-open" x="16.5" y="6" width="11" height="6" rx="1.2"/><rect class="b st-open" x="29" y="6" width="11" height="6" rx="1.2"/><rect class="b st-open" x="4" y="13" width="11" height="6" rx="1.2"/><rect class="b st-open" x="16.5" y="13" width="11" height="6" rx="1.2"/><rect class="b st-open" x="29" y="13" width="11" height="6" rx="1.2"/></svg><div><b>Bảng poster</b><span>Ô nhỏ tô đặc, xếp cặp hàng quay lưng.</span></div></div>
+  </div>
+  <div class="scroller">
+    <div class="lods">
+      <div class="lod"><div class="frame"><svg class="map" data-inset="0,0,0,0" data-cam="760,600,0.16" data-lod="0" data-sel="B-17"></svg></div><b>L0 · s &lt; 0,35</b><span>Nhãn khu, mã địa điểm, bảng là ô màu.</span></div>
+      <div class="lod"><div class="frame"><svg class="map" data-inset="0,0,0,0" data-cam="740,600,0.45" data-lod="1" data-sel="B-17"></svg></div><b>L1 · 0,35 ≤ s &lt; 0,9</b><span>Tên địa điểm, tiêu đề phiên; mã bảng từ s ≥ 0,6.</span></div>
+      <div class="lod"><div class="frame"><svg class="map" data-inset="0,0,0,0" data-cam="674,610,1.4" data-lod="2" data-sel="B-17"></svg></div><b>L2 · s ≥ 0,9</b><span>Mã bảng rõ, đủ chỗ để chạm chính xác từng bảng.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="decisions">
+  <div class="sec-head">
+    <span class="num">06 · Cần duyệt</span>
+    <h2>Năm quyết định trước khi viết mã giao diện</h2>
+    <p>Mỗi mục có đề xuất của Agent và phương án thay thế. Trang này đã vẽ theo đề xuất.</p>
+  </div>
+  <div class="qs">
+    <div class="q"><span class="id">Q1</span><div><b>Thư viện Bottom Sheet và ViewModel</b><p class="rec">Thêm Material Components và AndroidX Lifecycle để dùng BottomSheetBehavior, ViewModel và SavedStateHandle. Dự án hiện chưa có hai thư viện này.</p><p class="alt">Thay thế: tự viết sheet bằng View và lưu qua onSaveInstanceState; ít phụ thuộc hơn nhưng tốn công và dễ lỗi khi kéo.</p></div></div>
+    <div class="q"><span class="id">Q2</span><div><b>Bottom Sheet khi cầm ngang</b><p class="rec">Neo góc dưới phải, rộng 360 dp; bản đồ bên trái luôn tương tác được.</p><p class="alt">Thay thế: sheet toàn chiều rộng như màn dọc; đơn giản hơn nhưng khi mở rộng gần như che hết bản đồ.</p></div></div>
+    <div class="q"><span class="id">Q3</span><div><b>Chạm bảng poster ở mức toàn cảnh</b><p class="rec">Chạm trúng bảng thì chọn; chạm nền khu thì zoom vào khu. Bảng lúc này chỉ khoảng 9 × 4 dp.</p><p class="alt">Thay thế: luôn chọn bảng gần nhất; dễ chọn nhầm ở tỷ lệ nhỏ.</p></div></div>
+    <div class="q"><span class="id">Q4</span><div><b>Bước xác nhận đăng ký</b><p class="rec">Thẻ xác nhận ngay trong Bottom Sheet, giữ được khi xoay.</p><p class="alt">Thay thế: DialogFragment; quen thuộc nhưng che bản đồ và cần xử lý vòng đời riêng.</p></div></div>
+    <div class="q"><span class="id">Q5</span><div><b>Tab Kết quả khi đang lọc</b><p class="rec">Để ở ưu tiên thấp, làm sau khi phần bắt buộc ổn định.</p><p class="alt">Thay thế: chỉ dùng dải lọc và làm mờ trên Canvas.</p></div></div>
+  </div>
+</section>
+
+<footer>Đặc tả đầy đủ: <code>docs/UX_DESIGN.md</code> trong workspace. Dữ liệu sự kiện, tên tác giả và đơn vị trên trang là dữ liệu mẫu.</footer>
+</div>
+
+<script>
+(function () {
+  const W = 2000, H = 1360;
+  const ZX = [60, 520, 1060, 1520], ZN = ['A', 'B', 'C', 'D'], ZY = 440;
+  const ZONES = {
+    A: { topic: 'AI và dữ liệu', st: 'open', ps: 'P-A', cap: '52/80' },
+    B: { topic: 'Y sinh và sức khỏe', st: 'open', ps: 'P-B', cap: '64/80' },
+    C: { topic: 'Môi trường và năng lượng', st: 'full', ps: 'P-C', cap: '80/80' },
+    D: { topic: 'Vật liệu và kỹ thuật', st: 'closed', ps: 'P-D', cap: 'Đóng' }
+  };
+  const RX = [60, 285, 510, 735, 1060, 1285, 1510, 1735];
+  const VEN = [
+    ['H1', 'hall', 'open', 'A', 'Hội trường 1', 'Keynote: AI cho vật liệu', '412/500'],
+    ['H2', 'hall', 'full', 'B', 'Hội trường 2', 'Y học chính xác', '300/300'],
+    ['H3', 'hall', 'open', 'C', 'Hội trường 3', 'Năng lượng xanh', '188/260'],
+    ['H4', 'hall', 'closed', 'D', 'Hội trường 4', 'Robot công nghiệp', 'Đóng'],
+    ['R1', 'room', 'open', 'B', 'Phòng R1', 'Học sâu ảnh y khoa', '34/40'],
+    ['R2', 'room', 'full', 'C', 'Phòng R2', 'Mô hình khí hậu', '40/40'],
+    ['R3', 'room', 'open', 'D', 'Phòng R3', 'Vật liệu 2D', '22/40'],
+    ['R4', 'room', 'closed', 'A', 'Phòng R4', 'Đạo đức dữ liệu', 'Đóng'],
+    ['R5', 'room', 'open', 'B', 'Phòng R5', 'Tin sinh protein', '18/40'],
+    ['R6', 'room', 'none', null, 'Phòng R6', 'Không có phiên', ''],
+    ['R7', 'room', 'open', 'D', 'Phòng R7', 'Pin thể rắn', '29/40'],
+    ['R8', 'room', 'none', null, 'Phòng R8', 'Không có phiên', '']
+  ];
+  const venues = VEN.map((v, i) => {
+    const hall = v[1] === 'hall';
+    return { id: v[0], kind: v[1], st: v[2], topic: v[3], name: v[4], short: v[5], cap: v[6],
+      x: hall ? ZX[i] : RX[i - 4], y: hall ? 40 : 920, w: hall ? 420 : 205, h: hall ? 320 : 240, session: v[0] };
+  });
+  const boards = [];
+  ZN.forEach((z, zi) => {
+    for (let n = 1; n <= 42; n++) {
+      const i = n - 1, p = Math.floor(i / 14), l = Math.floor((i % 14) / 7), c = i % 7;
+      const st = (z === 'D' && n >= 39) ? 'none' : ZONES[z].st;
+      boards.push({ id: z + '-' + String(n).padStart(2, '0'), kind: 'board', zone: z, topic: z, st,
+        session: ZONES[z].ps, x: ZX[zi] + 17 + c * 56, y: ZY + 56 + p * 116 + l * 26, w: 50, h: 24 });
+    }
+  });
+  const all = venues.concat(boards);
+  const byId = Object.fromEntries(all.map(o => [o.id, o]));
+
+  let uidSeq = 0;
+  const f = n => +n.toFixed(2);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  function lock(cx, cy, z) {
+    return `<rect class="m-lock" x="${f(cx - z / 2)}" y="${f(cy - z * .05)}" width="${f(z)}" height="${f(z * .7)}" rx="${f(z * .12)}"/>` +
+      `<path class="m-lockarc" stroke-width="${f(z * .16)}" d="M${f(cx - z * .28)} ${f(cy - z * .05)}v${f(-z * .2)}a${f(z * .28)} ${f(z * .28)} 0 0 1 ${f(z * .56)} 0v${f(z * .2)}"/>`;
+  }
+  function bInt(cx, cy, r, sw) {
+    return `<circle class="m-int" cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" stroke-width="${f(sw)}"/>` +
+      `<path class="m-white" d="M${f(cx - r * .34)} ${f(cy - r * .45)}h${f(r * .68)}v${f(r * .95)}l${f(-r * .34)} ${f(-r * .26)}l${f(-r * .34)} ${f(r * .26)}z"/>`;
+  }
+  function bReg(cx, cy, r, sw) {
+    return `<circle class="m-reg" cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" stroke-width="${f(sw)}"/>` +
+      `<path class="m-wstroke" stroke-width="${f(r * .26)}" d="M${f(cx - r * .45)} ${f(cy + r * .02)}l${f(r * .32)} ${f(r * .32)}l${f(r * .58)} ${f(-r * .62)}"/>`;
+  }
+
+  // o: { s: px trên mỗi u, lod, sel, interest:Set, reg:Set, match:fn|null, dims:bool }
+  function render(o) {
+    const u = ++uidSeq, k = v => v / o.s, out = [];
+    const L = o.lod;
+    out.push(`<defs><pattern id="h${u}" patternUnits="userSpaceOnUse" width="${f(k(5))}" height="${f(k(5))}" patternTransform="rotate(45)"><rect class="m-hatch" width="${f(k(1.8))}" height="${f(k(5))}"/></pattern>` +
+      `<marker id="a${u}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="d-arrow" d="M0 1 10 5 0 9z"/></marker></defs>`);
+    out.push(`<rect class="m-canvas" x="-3000" y="-3000" width="${W + 6000}" height="${H + 6000}"/>`);
+    out.push(`<rect class="m-floor" x="20" y="20" width="1960" height="1320" rx="24" stroke-width="${f(k(1.6))}"/>`);
+    // hành lang
+    out.push(`<rect class="m-corr" x="22" y="360" width="1956" height="80"/><rect class="m-corr" x="22" y="840" width="1956" height="80"/>`);
+    out.push(`<rect class="m-corr" x="940" y="360" width="120" height="978"/><rect class="m-corr" x="480" y="440" width="40" height="400"/><rect class="m-corr" x="1480" y="440" width="40" height="400"/>`);
+    // nền khu
+    ZN.forEach((z, i) => out.push(`<rect class="m-z${z}" x="${ZX[i]}" y="${ZY}" width="420" height="400" rx="12"/>`));
+    // mốc sảnh
+    out.push(`<rect class="m-desk" x="700" y="1222" width="200" height="46" rx="10" stroke-width="${f(k(1))}"/><rect class="m-desk" x="1100" y="1222" width="200" height="46" rx="10" stroke-width="${f(k(1))}"/>`);
+    out.push(`<rect class="m-door" x="944" y="1330" width="112" height="20"/><path class="m-entry" d="M1000 ${1336 - k(10)}l${f(k(8))} ${f(k(10))}h${f(-k(16))}z"/>`);
+
+    const dimmed = obj => o.match && !o.match(obj);
+    const fs = (px, cls, x, y, txt, extra) => `<text class="t ${cls || ''}" x="${f(x)}" y="${f(y)}" style="font-size:${f(k(px))}px" ${extra || ''}>${esc(txt)}</text>`;
+
+    // hội trường, phòng họp
+    venues.forEach(v => {
+      const g = [];
+      const r = v.kind === 'hall' ? 16 : 10;
+      g.push(`<rect class="v st-${v.st}" x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${r}" stroke-width="${f(k(1.6))}" ${v.st === 'none' ? `stroke-dasharray="${f(k(4))} ${f(k(3))}"` : ''}/>`);
+      if (v.st === 'full') g.push(`<rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" rx="${r}" fill="url(#h${u})"/>`);
+      if (v.kind === 'hall') {
+        g.push(`<rect class="m-stage" x="${v.x + 70}" y="${v.y + 16}" width="${v.w - 140}" height="16" rx="8"/>`);
+        g.push(`<rect class="m-door" x="${v.x + 80}" y="${v.y + v.h - 4}" width="44" height="8"/><rect class="m-door" x="${v.x + v.w - 124}" y="${v.y + v.h - 4}" width="44" height="8"/>`);
+      } else {
+        g.push(`<rect class="m-door" x="${v.x + v.w / 2 - 22}" y="${v.y - 4}" width="44" height="8"/>`);
+      }
+      const cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+      const mut = v.st === 'none' ? 't-m' : '';
+      if (L === 0) {
+        g.push(fs(v.kind === 'hall' ? 10.5 : 9, 't-mono ' + mut, cx, cy + k(3.5), v.id, 'text-anchor="middle" font-weight="500"'));
+      } else {
+        const top = v.y + (v.kind === 'hall' ? 40 : 16) + k(12);
+        g.push(fs(11, mut, v.x + k(8), top, v.name, 'font-weight="700"'));
+        if (v.st !== 'none' || v.kind === 'hall') g.push(fs(10, 't-m', v.x + k(8), top + k(14), v.short));
+        if (L >= 1 && v.cap) {
+          if (v.st === 'closed') g.push(lock(v.x + k(13), v.y + v.h - k(12), k(9)));
+          g.push(fs(9.5, 't-mono t-m', v.x + k(v.st === 'closed' ? 22 : 8), v.y + v.h - k(8), v.st === 'closed' ? 'Đóng đăng ký' : v.cap + ' chỗ'));
+        }
+      }
+      out.push(dimmed(v) ? `<g class="m-dim">${g.join('')}</g>` : g.join(''));
+    });
+
+    // bảng poster
+    const showCode = L >= 2 || (L === 1 && o.s * 1.2 >= 0.6);
+    const bg = [], bgDim = [];
+    boards.forEach(b => {
+      const t = [];
+      t.push(`<rect class="b st-${b.st}" x="${b.x}" y="${b.y}" width="50" height="24" rx="4" ${b.st === 'none' ? `stroke-width="${f(k(1))}" stroke-dasharray="${f(k(3))} ${f(k(2))}"` : ''}/>`);
+      if (b.st === 'full') t.push(`<rect x="${b.x}" y="${b.y}" width="50" height="24" rx="4" fill="url(#h${u})"/>`);
+      if (showCode) t.push(fs(L >= 2 ? 9 : 7, 't-mono ' + (b.st === 'open' ? 't-w' : (b.st === 'none' ? 't-m' : '')), b.x + 25, b.y + 12 + k(L >= 2 ? 3.2 : 2.5), b.id, 'text-anchor="middle" font-weight="500"'));
+      (dimmed(b) ? bgDim : bg).push(t.join(''));
+    });
+    out.push(bg.join(''));
+    if (bgDim.length) out.push(`<g class="m-dim">${bgDim.join('')}</g>`);
+
+    // nhãn khu
+    ZN.forEach((z, i) => {
+      const zoneDim = o.match && !o.match({ kind: 'zone', topic: z });
+      const g = [];
+      const x0 = ZX[i] + 17;
+      if (L === 0) {
+        g.push(fs(11.5, 't-halo', ZX[i] + 210, ZY + 44, 'Khu ' + z, `text-anchor="middle" font-weight="700" stroke-width="${f(k(3))}"`));
+      } else {
+        const title = 'Khu ' + z + ' · ' + ZONES[z].topic;
+        let cap = ZONES[z].cap;
+        const m = /^(\d+)\/(\d+)$/.exec(cap);
+        if (m && o.reg && o.reg.has(ZONES[z].ps)) cap = (+m[1] + 1) + '/' + m[2];
+        g.push(fs(11, 't-halo', x0, ZY + 26 + k(5), title, `font-weight="700" stroke-width="${f(k(2.5))}"`));
+        // phiên và sức chứa đặt ở lề dưới khu để không đè tên chủ đề dài
+        g.push(fs(9.5, 't-mono t-m t-halo', ZX[i] + 403, ZY + 400 - 14, ZONES[z].ps + ' · ' + cap + (m ? ' chỗ' : ''), `text-anchor="end" stroke-width="${f(k(2.5))}"`));
+        if (o.reg && o.reg.has(ZONES[z].ps)) g.push(bReg(x0 + title.length * k(11) * .56 + k(12), ZY + 26 + k(1), k(7), k(1.4)));
+      }
+      if (L === 0 && o.reg && o.reg.has(ZONES[z].ps)) {
+        g.push(bReg(ZX[i] + 210 + k(26), ZY + 44 - k(4), k(6), k(1.4)));
+      }
+      out.push(zoneDim ? `<g class="m-dim">${g.join('')}</g>` : g.join(''));
+    });
+
+    // nhãn hành lang, mốc
+    if (L >= 1) {
+      out.push(fs(9.5, 't-m', 60, 400 + k(3.5), o.dims ? 'Hành lang Bắc · 80 u' : 'Hành lang Bắc'));
+      out.push(fs(9.5, 't-m', 60, 880 + k(3.5), o.dims ? 'Hành lang Nam · 80 u' : 'Hành lang Nam'));
+      out.push(fs(9.5, 't-m', 1000 + k(3.5), 640, o.dims ? 'Trục chính · 120 u' : 'Trục chính', 'text-anchor="middle" transform="rotate(-90 ' + f(1000 + k(3.5)) + ' 640)"'));
+      out.push(fs(9.5, 't-m', 800, 1245 + k(3.5), 'Check-in', 'text-anchor="middle"'));
+      out.push(fs(9.5, 't-m', 1200, 1245 + k(3.5), 'Quầy thông tin', 'text-anchor="middle"'));
+      out.push(fs(9.5, 't-m', 470, 1255 + k(3.5), 'Sảnh đón', 'text-anchor="middle"'));
+    }
+    out.push(fs(L === 0 ? 8.5 : 9.5, 't-m', 1000, 1322 - k(L === 0 ? 4 : 14), 'Lối vào', 'text-anchor="middle" font-weight="500"'));
+
+    // huy hiệu quan tâm, đăng ký
+    if (o.interest) o.interest.forEach(id => {
+      const ob = byId[id]; if (!ob) return;
+      const r = ob.kind === 'board' ? k(L === 0 ? 3.6 : 6) : k(L === 0 ? 5 : 8);
+      const s = dimmed(ob) ? ' class="m-dim"' : '';
+      out.push(`<g${s}>${bInt(ob.x + ob.w - (ob.kind === 'board' ? 0 : r * 1.4), ob.y + (ob.kind === 'board' ? 0 : r * 1.4), r, k(1.2))}</g>`);
+    });
+    if (o.reg) venues.forEach(v => {
+      if (!o.reg.has(v.session)) return;
+      const r = k(L === 0 ? 5 : 8);
+      out.push(bReg(v.x + v.w - r * 3.8, v.y + r * 1.4, r, k(1.2)));
+    });
+
+    // lựa chọn
+    if (o.sel && byId[o.sel]) {
+      const s = byId[o.sel], pad = k(2.5);
+      const rx = s.kind === 'board' ? 4 + pad : (s.kind === 'hall' ? 16 : 10) + pad;
+      out.push(`<rect class="m-halo" x="${f(s.x - pad)}" y="${f(s.y - pad)}" width="${f(s.w + 2 * pad)}" height="${f(s.h + 2 * pad)}" rx="${f(rx)}" stroke-width="${f(k(8))}"/>`);
+      out.push(`<rect class="m-ring" x="${f(s.x - pad)}" y="${f(s.y - pad)}" width="${f(s.w + 2 * pad)}" height="${f(s.h + 2 * pad)}" rx="${f(rx)}" stroke-width="${f(k(2.6))}"/>`);
+    }
+    return out.join('');
+  }
+
+  function parseMatch(str) {
+    if (!str) return null;
+    const [key, val] = str.split(':');
+    if (key === 'topic') return ob => ob.topic === val;
+    return null;
+  }
+  const set = s => s ? new Set(s.split(',')) : null;
+
+  // Khung máy: tính viewBox từ tâm bản đồ và tỷ lệ, giống phép biến đổi screen = world·s + t
+  document.querySelectorAll('svg.map').forEach(svg => {
+    const box = svg.parentElement;
+    const cw = box.clientWidth, ch = box.clientHeight;
+    const [it, ir, ib, il] = (svg.dataset.inset || '0,0,0,0').split(',').map(Number);
+    const V = { x: il, y: it, w: cw - il - ir, h: ch - it - ib };
+    let cx, cy, s;
+    if (svg.dataset.cam === 'fit') {
+      s = Math.min(V.w / (W + 80), V.h / (H + 80)); cx = W / 2; cy = H / 2;
+    } else {
+      [cx, cy, s] = svg.dataset.cam.split(',').map(Number);
+    }
+    const tx = V.x + V.w / 2 - cx * s, ty = V.y + V.h / 2 - cy * s;
+    svg.setAttribute('viewBox', `${f(-tx / s)} ${f(-ty / s)} ${f(cw / s)} ${f(ch / s)}`);
+    svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+    svg.innerHTML = render({ s, lod: +svg.dataset.lod, sel: svg.dataset.sel, interest: set(svg.dataset.interest),
+      reg: set(svg.dataset.reg), match: parseMatch(svg.dataset.match) });
+  });
+
+  // Sơ đồ toàn tầng có thước
+  (function world() {
+    const svg = document.getElementById('world');
+    const vb = [-90, -70, W + 130, H + 110];
+    svg.setAttribute('viewBox', vb.join(' '));
+    const s = 1060 / vb[2];
+    const k = v => v / s;
+    let x = render({ s, lod: 1, dims: true });
+    const t = [];
+    for (let i = 0; i <= W; i += 200) {
+      t.push(`<line class="r-tick" x1="${i}" y1="-22" x2="${i}" y2="-6" stroke-width="${f(k(1))}"/>`);
+      t.push(`<text class="r-txt" x="${i}" y="-32" text-anchor="middle" style="font-size:${f(k(9.5))}px">${i}</text>`);
+    }
+    for (let j = 0; j <= H; j += 200) {
+      t.push(`<line class="r-tick" x1="-22" y1="${j}" x2="-6" y2="${j}" stroke-width="${f(k(1))}"/>`);
+      t.push(`<text class="r-txt" x="-30" y="${j + k(3.5)}" text-anchor="end" style="font-size:${f(k(9.5))}px">${j}</text>`);
+    }
+    t.push(`<text class="r-txt" x="${W + 30}" y="-32" style="font-size:${f(k(9.5))}px">x (u)</text>`);
+    t.push(`<text class="r-txt" x="-30" y="${H + 34}" text-anchor="end" style="font-size:${f(k(9.5))}px">y</text>`);
+    // gạch xóa nền canvas tràn ra thước
+    svg.innerHTML = x.replace(/<rect class="m-canvas"[^>]*\/>/, `<rect class="d-bg" x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}"/><rect class="m-canvas" x="0" y="0" width="${W}" height="${H}" rx="28"/>`) + t.join('');
+  })();
+
+  // Khu A phóng to với kích thước
+  (function inset() {
+    const svg = document.getElementById('zoneInset');
+    const vb = [0, 414, 510, 458];
+    svg.setAttribute('viewBox', vb.join(' '));
+    const s = 520 / vb[2], k = v => v / s;
+    let x = render({ s, lod: 2 });
+    const d = [];
+    const dim = (x1, y1, x2, y2, label, lx, ly, anchor) => {
+      d.push(`<line class="d-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${f(k(1.2))}" marker-start="url(#da)" marker-end="url(#da)"/>`);
+      d.push(`<text class="d-txt t-halo" x="${lx}" y="${ly}" text-anchor="${anchor || 'middle'}" style="font-size:${f(k(10))}px" stroke-width="${f(k(3))}">${label}</text>`);
+    };
+    // bề rộng bảng, dưới hàng cuối
+    dim(77, 794, 127, 794, '50', 102, 794 + k(14));
+    // khe giữa cột 2 và cột 3
+    d.push(`<line class="d-line" x1="183" y1="794" x2="189" y2="794" stroke-width="${f(k(2.4))}"/>`);
+    d.push(`<line class="d-line" x1="183" y1="${794 - k(5)}" x2="183" y2="${794 + k(5)}" stroke-width="${f(k(1))}"/><line class="d-line" x1="189" y1="${794 - k(5)}" x2="189" y2="${794 + k(5)}" stroke-width="${f(k(1))}"/>`);
+    d.push(`<text class="d-txt t-halo" x="186" y="${794 + k(14)}" text-anchor="middle" style="font-size:${f(k(10))}px" stroke-width="${f(k(3))}">6</text>`);
+    // chiều cao bảng và lối đứng xem giữa hai cặp hàng, ở mép phải khu
+    dim(470, 496, 470, 520, '24', 476, 508 + k(3.5), 'start');
+    dim(470, 546, 470, 612, '66', 476, 579 + k(3.5), 'start');
+    // dải nhãn
+    dim(48, 440, 48, 496, '56', 44, 468 + k(3.5), 'end');
+    const marker = `<defs><marker id="da" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="d-arrow" d="M0 1 10 5 0 9z"/></marker></defs>`;
+    svg.innerHTML = marker + x + d.join('');
+  })();
+})();
+</script>
+
+</body>
+</html>
