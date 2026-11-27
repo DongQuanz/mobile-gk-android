@@ -2,9 +2,9 @@
 <resources>
     <style name="Base.Theme.SpatialMap" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#2457A7</item>
+        <item name="android:colorAccent">#0F8F84</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">#F5F7FA</item>
+        <item name="android:windowBackground">#F2F5F7</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <style name="Theme.SpatialMap" parent="Base.Theme.SpatialMap" />

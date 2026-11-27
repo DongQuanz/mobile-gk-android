@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Interactive Spatial Map</string>
-    <string name="setup_message">Ứng dụng mẫu đã khởi chạy thành công.</string>
+    <string name="app_name">ExpoFlow</string>
+    <string name="brand_name">ExpoFlow</string>
+    <string name="demo_time">HỘI NGHỊ · 09:00–10:30</string>
+    <string name="map_summary">180 địa điểm · 4 hội trường · 8 phòng · 168 bảng poster</string>
+    <string name="reset_view">Toàn cảnh</string>
+    <string name="zoom_in">Phóng to</string>
+    <string name="zoom_out">Thu nhỏ</string>
+    <string name="legend">Chú thích</string>
+    <string name="legend_details">+ Còn nhận: xanh ngọc\n= Đủ chỗ: hổ phách, vân chéo\n× Đã đóng: xám, dấu gạch chéo\n— Không có phiên: viền nét đứt\nĐang chọn: viền xanh đậm\n\nH: hội trường · R: phòng họp\nÔ nhỏ: bảng poster\nChạm bên ngoài để đóng.</string>
+    <string name="explore_title">Khám phá hội nghị</string>
+    <string name="explore_hint">Chạm hội trường, phòng họp hoặc bảng poster để xem thông tin. Chạm lại để bỏ chọn.</string>
+    <string name="open_sessions">8 phiên còn nhận đăng ký · Dữ liệu minh họa</string>
+    <string name="focus_object">Định vị trên sơ đồ</string>
+    <string name="clear_selection">Bỏ chọn</string>
+    <string name="no_session">Chưa có phiên trong khung giờ này.</string>
+    <string name="session_open">+ Còn nhận đăng ký</string>
+    <string name="session_full">= Đủ chỗ</string>
+    <string name="session_closed">× Đã đóng đăng ký</string>
+    <string name="object_heading">%1$s · %2$s</string>
+    <string name="session_info">%1$s · %2$s–%3$s · %4$d/%5$d chỗ</string>
+    <string name="poster_byline">%1$s\n%2$s</string>
 </resources>
