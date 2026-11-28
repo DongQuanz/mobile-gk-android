@@ -58,7 +58,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             check(headerFullyVisible(), "collapsed sheet header is fully on screen");
             tapObject(data.object("H1"));
             check(hasText("H1 · Hội trường 1"), "hall selection updates sheet header");
-            check(hasText("Học máy có trách nhiệm trong nghiên cứu"), "correct hall session");
+            check(hasText("Oral 1A · Retrieval-Augmented Generation"), "correct hall session");
             tapObject(data.object("H1"));
             check(hasText("Khám phá hội nghị"), "second tap deselects");
 
@@ -75,26 +75,26 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             check(Math.abs(camera()[0] - zoomed[0]) > 10, "one-finger drag pans zoomed map");
             check(hasText("Khám phá hội nghị"), "drag release does not select");
             tapObject(data.object("B-17"));
-            check(hasTextStarting("B-17 · Phát hiện sớm tổn thương võng mạc"), "hit after pan and pinch selects B-17");
+            check(hasTextStarting("B-17 · UniBridge"), "hit after pan and pinch selects B-17");
             check(hasText("+ Còn nhận · P-B 64/80"), "poster uses shared session");
             clickDescription("Toàn cảnh");
             await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
             check(hasTextStarting("B-17 · "), "reset preserves selection");
 
             // Search and filters change visibility only.
-            runOnMainSync(() -> ((TextView) current.get().findViewById(R.id.search)).setText("VONG MAC"));
+            runOnMainSync(() -> ((TextView) current.get().findViewById(R.id.search)).setText("DICH MAY"));
             waitForIdleSync();
-            check(hasTextStarting("Đang lọc: “VONG MAC” — 7 kết quả"), "accent-insensitive search with result count");
+            check(hasTextStarting("Đang lọc: “DICH MAY” — 42 kết quả"), "accent-insensitive search with result count");
             check(hasTextStarting("B-17 · "), "search keeps selection");
             tapObject(data.object("H3"));
             check(hasTextEnding("· Ngoài bộ lọc"), "object outside filter stays inspectable");
             clickText("Xóa lọc");
             check(!visible(R.id.filter_strip) && textOf(R.id.search).isEmpty(), "clear removes query and strip");
-            clickText("Khu ▾");
+            clickText("Khu");
             check(visible(R.id.filter_options_scroll), "group chip opens its options");
             clickText("Khu B");
             check(hasTextStarting("Đang lọc: Khu B — 45 kết quả"), "zone option filters 45 objects");
-            clickText("Tình trạng ▾");
+            clickText("Tình trạng");
             clickText("Không có phiên");
             check(hasTextStarting("Không có kết quả cho Khu B · Không có phiên"), "AND across groups can be empty");
             clickText("Không có phiên");
@@ -117,6 +117,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             check(landscape[2] >= current.get().getResources().getDisplayMetrics().widthPixels * .45f,
                     "landscape V keeps about half the width for the map");
             check(landscape[0] + landscape[2] <= sheetLeft() + 1, "landscape V ends at the sheet column");
+            check(landscape[1] + landscape[3] <= viewEdge(R.id.legend_chip, 1) + 1, "landscape V ends above the legend");
             check(headerFullyVisible(), "landscape collapsed sheet header is fully on screen");
             clickText("Xác nhận");
             check(hasText("✓ Đã đăng ký P-B · 65/80") && hasText("Hủy đăng ký"), "registration counts own seat");
@@ -163,7 +164,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             v = frame();
             check(Math.abs(v[1] + v[3] - sheetTop()) <= 2, "dragging up restores expanded viewport");
             capture("map-smoke-portrait.png");
-            clickTextStarting("B-17 · Phát hiện");
+            clickTextStarting("B-17 · UniBridge");
             await(() -> Math.abs(map().saveCamera()[0] - data.object("B-17").bounds.centerX()) < 1
                     && Math.abs(map().saveCamera()[1] - data.object("B-17").bounds.centerY()) < 1);
             check(true, "list item centres its board on both axes in the visible viewport");
@@ -338,14 +339,14 @@ public final class MapSmokeInstrumentation extends Instrumentation {
         return result.get();
     }
 
-    private float sheetTop() { return sheetEdge(1); }
-    private float sheetLeft() { return sheetEdge(0); }
+    private float sheetTop() { return viewEdge(R.id.sheet, 1); }
+    private float sheetLeft() { return viewEdge(R.id.sheet, 0); }
 
-    private float sheetEdge(int axis) {
+    private float viewEdge(int id, int axis) {
         AtomicReference<Float> edge = new AtomicReference<>();
         runOnMainSync(() -> {
             int[] at = new int[2];
-            current.get().findViewById(R.id.sheet).getLocationOnScreen(at);
+            current.get().findViewById(id).getLocationOnScreen(at);
             edge.set((float) at[axis]);
         });
         return edge.get();

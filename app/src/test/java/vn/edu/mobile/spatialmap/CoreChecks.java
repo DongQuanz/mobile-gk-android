@@ -42,6 +42,7 @@ public final class CoreChecks {
         Set<String> objectIds = new HashSet<>();
         Set<String> sessionIds = new HashSet<>();
         Set<String> posterIds = new HashSet<>();
+        Set<String> sources = new HashSet<>();
         Set<String> zoneIds = new HashSet<>();
         int[] types = new int[MapObject.Type.values().length];
         int[] statuses = new int[Session.Status.values().length];
@@ -110,9 +111,13 @@ public final class CoreChecks {
                     "presentation belongs to zone session " + poster.id);
             check(!poster.authors.isBlank() && !poster.affiliation.isBlank()
                     && !poster.abstractText.isBlank(), "presentation metadata " + poster.id);
+            check(poster.sourceId.startsWith("2024.acl-long.") && sources.add(poster.sourceId),
+                    "one ACL Anthology source per presentation " + poster.id);
         }
-        check(data.poster(data.object("B-17").posterId).title.contains("võng mạc"),
-                "B-17 retinal research");
+        check(data.posters.size() == sources.size(), "every presentation has a distinct source paper");
+        PosterPresentation featured = data.poster(data.object("B-17").posterId);
+        check(featured.title.startsWith("UniBridge") && "2024.acl-long.174".equals(featured.sourceId),
+                "B-17 shows the ACL 2024 UniBridge paper");
         check(data.object("missing") == null && data.session(null) == null
                 && data.poster("missing") == null && data.zone("missing") == null,
                 "unknown references return null");
@@ -296,14 +301,19 @@ public final class CoreChecks {
     private static void searchAndFilter() {
         ConferenceState state = new ConferenceState(ConferenceData.createDemo());
         check(!state.filter().isActive() && state.matchCount() == 180, "no filter matches all objects");
-        state.setFilter(state.filter().withQuery("VONG MAC"));
-        // B-17 and the six boards whose rotating subject is the same retina topic (B-05, B-12, ...).
-        check(state.matches("B-17") && state.matches("B-05") && !state.matches("A-05")
-                && state.matchCount() == 7, "query ignores case and Vietnamese marks: " + state.matchCount());
+        state.setFilter(state.filter().withQuery("CROSS-LINGUAL"));
+        // Paper titles on B-01, B-09, B-17, B-19 and B-24 contain the term.
+        check(state.matches("B-17") && state.matches("B-24") && !state.matches("H2")
+                && state.matchCount() == 5, "query ignores case: " + state.matchCount());
+        state.setFilter(MapFilter.EMPTY.withQuery("DỊCH MÁY"));
+        check(state.matches("B-01") && !state.matches("A-01") && state.matchCount() == 42,
+                "query ignores Vietnamese marks via the poster session title: " + state.matchCount());
         state.setFilter(MapFilter.EMPTY.withQuery("  nguyễn   minh  "));
-        check(state.matches("H1") && state.matches("A-01"), "query matches chair and poster authors");
-        state.setFilter(MapFilter.EMPTY.withQuery("dang hai yen"));
-        check(state.matches("A-06") && !state.matches("H1"), "đ folds to d in queries");
+        check(state.matches("H1") && state.matches("A-01"), "query matches chair");
+        state.setFilter(MapFilter.EMPTY.withQuery("trinh pham"));
+        check(state.matches("B-17") && state.matchCount() == 1, "query matches poster authors");
+        state.setFilter(MapFilter.EMPTY.withQuery("da ngon ngu"));
+        check(state.matches("B-05") && !state.matches("H1"), "đ folds to d in queries");
         state.setFilter(MapFilter.EMPTY.withQuery("zzz"));
         check(state.matchCount() == 0 && state.filter().isActive(), "empty result keeps filter active");
 
@@ -316,7 +326,7 @@ public final class CoreChecks {
         check(state.matchCount() == 168, "toggling twice removes an option");
         state.setFilter(MapFilter.EMPTY.toggle(MapFilter.Group.STATUS, ConferenceState.Availability.NONE.name()));
         check(state.matchCount() == 6 && state.matches("R6") && state.matches("D-42"), "status filter finds empty locations");
-        state.setFilter(MapFilter.EMPTY.toggle(MapFilter.Group.TOPIC, "Y sinh và sức khỏe"));
+        state.setFilter(MapFilter.EMPTY.toggle(MapFilter.Group.TOPIC, "Đa ngôn ngữ & dịch máy"));
         check(state.matches("H2") && state.matches("R2") && state.matches("B-01") && !state.matches("R6"),
                 "topic filter uses the session topic");
 

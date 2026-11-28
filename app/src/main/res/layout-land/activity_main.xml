@@ -27,6 +27,13 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="4dp">
 
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_brand" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

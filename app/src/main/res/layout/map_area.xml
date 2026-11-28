@@ -94,14 +94,16 @@
     <TextView
         android:id="@+id/legend_chip"
         android:layout_width="wrap_content"
-        android:layout_height="32dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
         android:layout_margin="12dp"
         android:background="@drawable/bg_pill"
         android:contentDescription="@string/legend"
         android:elevation="2dp"
         android:gravity="center_vertical"
+        android:minHeight="32dp"
         android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
         android:textColor="@color/ink"
         android:textSize="12sp" />
 

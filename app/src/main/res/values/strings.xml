@@ -2,7 +2,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">ExpoFlow</string>
     <string name="brand_name">ExpoFlow</string>
-    <string name="demo_time">HỘI NGHỊ · 09:00–10:30</string>
+    <string name="demo_time">SciConf 2026 · Ngày 2 · 09:00–10:30</string>
+    <string name="poster_source">Nguồn: ACL Anthology %1$s · CC BY 4.0</string>
+    <string name="data_note">Dữ liệu mẫu: 164 bài poster là bài thật của ACL 2024 (ACL Anthology, giấy phép CC BY 4.0). Hội nghị SciConf, phòng, lịch, chủ tọa và sức chứa là mô phỏng, không phải chương trình của ACL.</string>
     <string name="reset_view">Toàn cảnh</string>
     <string name="zoom_in">Phóng to</string>
     <string name="zoom_out">Thu nhỏ</string>
@@ -16,8 +18,6 @@
     <string name="group_topic">Chủ đề</string>
     <string name="group_status">Tình trạng</string>
     <string name="group_count">%1$s · %2$d</string>
-    <string name="group_closed">%1$s ▾</string>
-    <string name="group_open">%1$s ▴</string>
     <string name="interest_only">Chỉ mục quan tâm</string>
     <string name="type_hall">Hội trường</string>
     <string name="type_room">Phòng họp</string>

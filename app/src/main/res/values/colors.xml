@@ -12,4 +12,10 @@
     <color name="closed">#75838F</color>
     <color name="interest">#5B5BD6</color>
     <color name="warning_ink">#8A5208</color>
+    <color name="chip_stroke">#D3DCE1</color>
+    <!-- Neutral surfaces with a faint teal cast; replace Material3's purple-tinted defaults. -->
+    <color name="surface_low">#F6F9F9</color>
+    <color name="surface">#EFF4F4</color>
+    <color name="surface_high">#E8EFEF</color>
+    <color name="surface_highest">#E1E9EA</color>
 </resources>

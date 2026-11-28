@@ -7,7 +7,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Deterministic, offline mock conference; no Android or rendering dependencies. */
+/**
+ * Deterministic, offline demo conference; no Android or rendering dependencies. Posters are
+ * real ACL 2024 papers ({@link AclPapers}, CC BY 4.0); the venue, schedule, chairs and
+ * capacities are simulated.
+ */
 public final class ConferenceData {
     public static final float WORLD_WIDTH = 2000f;
     public static final float WORLD_HEIGHT = 1360f;
@@ -51,12 +55,12 @@ public final class ConferenceData {
         List<PosterZone> zones = new ArrayList<>();
         List<Session> sessions = new ArrayList<>();
         List<PosterPresentation> posters = new ArrayList<>();
-        String[] topics = {"Trí tuệ nhân tạo và dữ liệu", "Y sinh và sức khỏe",
-                "Môi trường và năng lượng", "Vật liệu và kỹ thuật"};
+        String[] topics = {"Hỏi đáp & truy xuất", "Đa ngôn ngữ & dịch máy",
+                "An toàn & độ tin cậy LLM", "Đa phương thức & hội thoại"};
         float[] zoneX = {60f, 520f, 1060f, 1520f};
-        String[] hallTitles = {"Học máy có trách nhiệm trong nghiên cứu",
-                "Y học chính xác và dữ liệu sức khỏe", "Chuyển dịch năng lượng bền vững",
-                "Vật liệu mới cho hạ tầng thông minh"};
+        String[] hallTitles = {"Oral 1A · Retrieval-Augmented Generation",
+                "Oral 1B · Multilinguality & Low-Resource NLP", "Oral 1C · Safety, Bias & Factuality",
+                "Oral 1D · Multimodal Language Models"};
         String[] chairs = {"TS. Nguyễn Minh An", "TS. Trần Thu Hà",
                 "TS. Lê Hoàng Nam", "TS. Phạm Ngọc Linh"};
         Session.Status[] fourStatuses = {Session.Status.OPEN, Session.Status.FULL,
@@ -74,9 +78,10 @@ public final class ConferenceData {
         }
 
         float[] roomX = {60f, 285f, 510f, 735f, 1060f, 1285f, 1510f, 1735f};
-        String[] roomTitles = {"Xử lý ngôn ngữ tiếng Việt", "Dữ liệu mở trong y sinh",
-                "Cảm biến và giám sát chất lượng không khí", "Thiết kế kết cấu nhẹ",
-                "Học máy trên thiết bị biên", "", "Mô phỏng lưới điện tái tạo", ""};
+        String[] roomTitles = {"Tutorial · Building RAG Pipelines",
+                "Workshop · Vietnamese & Southeast Asian NLP", "Tutorial · Red-Teaming Language Models",
+                "Workshop · Speech & Vision–Language Resources", "Meetup · Open QA Benchmarks", "",
+                "Panel · Responsible Data Release", ""};
         for (int i = 0; i < 8; i++) {
             String roomId = "R" + (i + 1);
             int topicIndex = i % 4;
@@ -133,45 +138,8 @@ public final class ConferenceData {
 
     private static PosterPresentation presentation(String id, String boardId,
             String sessionId, int zone, int number) {
-        String[][] subjects = {
-                {"Nhận dạng văn bản tiếng Việt", "Phân tích dữ liệu giao thông",
-                        "Tóm tắt tài liệu khoa học", "Phát hiện bất thường trong chuỗi thời gian",
-                        "Học liên kết bảo vệ dữ liệu", "Truy xuất tri thức cho trợ lý học tập",
-                        "Dự báo nhu cầu sử dụng năng lượng"},
-                {"Phân đoạn ảnh siêu âm", "Phân tích tín hiệu điện tim",
-                        "Sàng lọc bệnh qua ảnh y khoa", "Theo dõi giấc ngủ bằng cảm biến",
-                        "Phát hiện sớm tổn thương võng mạc", "Bảo vệ dữ liệu hồ sơ sức khỏe",
-                        "Hỗ trợ phục hồi vận động"},
-                {"Đánh giá chất lượng nước", "Dự báo công suất điện mặt trời",
-                        "Quan trắc bụi mịn đô thị", "Tái chế phụ phẩm nông nghiệp",
-                        "Tối ưu lưu trữ năng lượng", "Giám sát đa dạng sinh học",
-                        "Ước lượng phát thải trong giao thông"},
-                {"Vật liệu composite sinh học", "Giám sát rung động công trình",
-                        "Robot hỗ trợ kiểm tra thiết bị", "Tối ưu cấu trúc in 3D",
-                        "Mô phỏng truyền nhiệt", "Lớp phủ chống ăn mòn",
-                        "Cảm biến mềm cho thiết bị đeo"}
-        };
-        String[] approaches = {"mô hình kết hợp", "phân tích dữ liệu đa nguồn",
-                "thử nghiệm trong phòng lab", "đánh giá độ tin cậy", "tối ưu tài nguyên",
-                "so sánh phương pháp"};
-        String[] authorNames = {"Nguyễn Minh An", "Trần Thu Hà", "Lê Hoàng Nam",
-                "Phạm Ngọc Linh", "Võ Thanh Bình", "Đặng Hải Yến", "Bùi Gia Huy"};
-        String[] affiliations = {"Nhóm nghiên cứu Khoa học dữ liệu",
-                "Nhóm nghiên cứu Công nghệ y sinh", "Nhóm nghiên cứu Môi trường bền vững",
-                "Nhóm nghiên cứu Vật liệu và tự động hóa"};
-        String subject = zone == 1 && number == 17
-                ? "Phát hiện sớm tổn thương võng mạc" : subjects[zone][(number - 1) % 7];
-        String approach = approaches[(number - 1) / 7];
-        String title = subject + ": " + approach;
-        String authors = authorNames[(number - 1) % 7] + ", "
-                + authorNames[(number + 2) % 7];
-        String abstractText = "Nghiên cứu khảo sát " + subject.toLowerCase(Locale.ROOT)
-                + " bằng " + approach + ". Nhóm tác giả xây dựng quy trình thu thập, "
-                + "tiền xử lý và đánh giá trên bộ dữ liệu giả lập; đối chiếu kết quả với "
-                + "phương pháp cơ sở và thảo luận các trường hợp sai lệch. Poster trình bày "
-                + "thiết kế thí nghiệm, giới hạn dữ liệu và hướng kiểm chứng tiếp theo. "
-                + "Đây là nội dung minh họa cho ứng dụng, không phải kết quả nghiên cứu thực tế.";
-        return new PosterPresentation(id, boardId, sessionId, title, authors,
-                affiliations[zone], abstractText);
+        String[] paper = AclPapers.ZONES[zone][number - 1];
+        return new PosterPresentation(id, boardId, sessionId, paper[1], paper[2], paper[3],
+                paper[4], paper[0]);
     }
 }

@@ -66,12 +66,12 @@ public class MainActivity extends AppCompatActivity {
     private ConferenceMapView map;
     private BottomSheetBehavior<View> behavior;
     private boolean landscape, rendering;
-    private int peek, sheetHeight, sheetWidth, topInset;
+    private int peek, sheetHeight, sheetWidth, topInset, legendBand;
     private String bodyKey;
 
     private View coordinator, mapContainer, sheet, header, divider, fabs, fabZoomIn, fabZoomOut;
     private View filterStrip, optionsScroll, snackHost;
-    private TextView legendChip, legendCard, stripText, headerTitle, headerSubtitle, headerHint;
+    private TextView legendChip, legendCard, stripText, headerTag, headerTitle, headerSubtitle, headerHint;
     private TextView search;
     private ChipGroup groupChips, optionChips;
     private TabLayout tabs;
@@ -133,6 +133,7 @@ public class MainActivity extends AppCompatActivity {
         legendChip = findViewById(R.id.legend_chip);
         legendCard = findViewById(R.id.legend_card);
         stripText = findViewById(R.id.filter_strip_text);
+        headerTag = findViewById(R.id.header_tag);
         headerTitle = findViewById(R.id.header_title);
         headerSubtitle = findViewById(R.id.header_subtitle);
         headerHint = findViewById(R.id.header_hint);
@@ -185,6 +186,11 @@ public class MainActivity extends AppCompatActivity {
         for (MapFilter.Group group : MapFilter.Group.values()) {
             Chip chip = chip(getString(labels[group.ordinal()]), false);
             chip.setOnClickListener(v -> model.openFilterGroup(group));
+            // The end chevron shows whether the group's options are open; it acts like the chip.
+            chip.setCloseIconVisible(true);
+            chip.setCloseIconSize(dp(18));
+            chip.setCloseIconContentDescription(getString(labels[group.ordinal()]));
+            chip.setOnCloseIconClickListener(v -> model.openFilterGroup(group));
             groupChips.addView(chip);
             groupChipViews.add(chip);
         }
@@ -262,11 +268,15 @@ public class MainActivity extends AppCompatActivity {
         // The filter strip is an overlay too: keep it out of V so fit never hides objects under it.
         int newTop = filterStrip.getVisibility() == View.VISIBLE && filterStrip.getHeight() > 0
                 ? filterStrip.getBottom() : 0;
-        if (newPeek == peek && newWidth == sheetWidth && newHeight == sheetHeight && newTop == topInset) return;
+        // In landscape nothing else covers the bottom edge, so V also stops above the legend.
+        int newLegend = landscape ? legendChip.getHeight() + dp(16) : 0;
+        if (newPeek == peek && newWidth == sheetWidth && newHeight == sheetHeight && newTop == topInset
+                && newLegend == legendBand) return;
         peek = newPeek;
         sheetWidth = newWidth;
         sheetHeight = newHeight;
         topInset = newTop;
+        legendBand = newLegend;
         // Changing layout params inside a layout pass must be deferred.
         coordinator.post(this::applyGeometry);
     }
@@ -278,10 +288,12 @@ public class MainActivity extends AppCompatActivity {
         sheet.setLayoutParams(params);
         behavior.setPeekHeight(peek);
         int right = landscape ? sheetWidth : 0, bottom = landscape ? 0 : peek;
-        if (landscape) map.setViewportInsets(0, topInset, right, 0);
+        if (landscape) map.setViewportInsets(0, topInset, right, legendBand);
         margins(fabs, 0, dp(12) + right, dp(12) + bottom);
-        margins(legendChip, dp(12), 0, dp(12) + bottom);
-        margins(legendCard, dp(12), 0, dp(12) + bottom);
+        // Legend wraps before reaching the floating buttons, even with large system text.
+        int legendEnd = dp(12) + right + Math.max(fabs.getWidth(), dp(48)) + dp(8);
+        margins(legendChip, dp(12), legendEnd, dp(12) + bottom);
+        margins(legendCard, dp(12), legendEnd, dp(12) + bottom);
         margins(filterStrip, dp(8), dp(8) + right, -1);
         margins(snackHost, 0, right, bottom);
         followSheet(behavior.getState() == BottomSheetBehavior.STATE_EXPANDED ? 1 : 0);
@@ -342,10 +354,10 @@ public class MainActivity extends AppCompatActivity {
             int count = filter.selected(group).size();
             String label = getString(new int[]{R.string.group_type, R.string.group_zone,
                     R.string.group_topic, R.string.group_status}[group.ordinal()]);
-            chip.setText(getString(group == open ? R.string.group_open : R.string.group_closed,
-                    count > 0 ? getString(R.string.group_count, label, count) : label));
+            chip.setText(count > 0 ? getString(R.string.group_count, label, count) : label);
             chip.setChecked(count > 0);
-            chip.setChipStrokeColor(ColorStateList.valueOf(color(group == open ? R.color.brand : R.color.divider)));
+            chip.setCloseIconResource(group == open ? R.drawable.ic_expand_less : R.drawable.ic_expand_more);
+            chip.setChipStrokeColor(group == open ? ColorStateList.valueOf(color(R.color.brand)) : chipStroke());
         }
         groupChipViews.get(groupChipViews.size() - 1).setChecked(filter.interestOnly);
 
@@ -432,6 +444,7 @@ public class MainActivity extends AppCompatActivity {
         MapObject object = state.selected();
         String pending = state.pendingSessionId();
         header.setBackgroundColor(pending != null ? color(R.color.brand_soft) : 0);
+        renderTag(object == null ? null : data.session(object.sessionId));
         if (object == null) {
             headerTitle.setText(R.string.explore_title);
             headerSubtitle.setTextColor(color(R.color.muted));
@@ -485,6 +498,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Coloured track tag, like the session codes printed in a conference programme. */
+    private void renderTag(Session session) {
+        int track = session == null ? -1 : trackOf(session.topic);
+        headerTag.setVisibility(track < 0 ? View.GONE : View.VISIBLE);
+        if (track < 0) return;
+        headerTag.setText(session.title);
+        headerTag.setBackgroundTintList(ColorStateList.valueOf(ConferenceMapView.TRACK[track]));
+    }
+
+    private int trackOf(String topic) {
+        for (int i = 0; i < data.zones.size(); i++) if (data.zones.get(i).topic.equals(topic)) return i;
+        return -1;
+    }
+
     private String place(MapObject object) {
         return object.type == MapObject.Type.POSTER_BOARD ? data.zone(object.zoneId).name : object.name;
     }
@@ -534,6 +561,7 @@ public class MainActivity extends AppCompatActivity {
             addText(body, getString(R.string.explore_hint), 14, R.color.muted, false);
             addText(body, getString(R.string.legend), 14, R.color.ink, true).setPadding(0, dp(8), 0, dp(4));
             addText(body, getString(R.string.legend_details), 13, R.color.ink, false);
+            addText(body, getString(R.string.data_note), 12, R.color.muted, false).setPadding(0, dp(8), 0, 0);
             return;
         }
         if (!state.matches(object.id)) {
@@ -554,6 +582,7 @@ public class MainActivity extends AppCompatActivity {
             addText(body, getString(R.string.poster_byline, poster.authors, poster.affiliation), 14, R.color.muted, false);
             addText(body, getString(R.string.poster_location, object.zoneId, object.code), 13, R.color.brand, true);
             addText(body, poster.abstractText, 14, R.color.ink, false);
+            addText(body, getString(R.string.poster_source, poster.sourceId), 12, R.color.muted, false);
             View rule = new View(this);
             rule.setBackgroundColor(color(R.color.divider));
             body.addView(rule, spaced(-1, dp(1), 12));
@@ -592,7 +621,8 @@ public class MainActivity extends AppCompatActivity {
         MaterialButton locate = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         setButton(locate, getString(R.string.focus_object), R.drawable.ic_locate, true,
                 v -> map.focusObject(object));
-        actions.addView(locate, new LinearLayout.LayoutParams(0, dp(48), 1));
+        locate.setMinHeight(dp(48));
+        actions.addView(locate, new LinearLayout.LayoutParams(0, -2, 1));
         actions.addView(textButton(getString(R.string.clear_selection), v -> model.select(null)));
         body.addView(actions, spaced(-1, -2, 8));
     }
@@ -784,9 +814,23 @@ public class MainActivity extends AppCompatActivity {
         chip.setText(text);
         chip.setCheckable(true);
         chip.setCheckedIconVisible(checkable);
+        chip.setCheckedIconTint(ColorStateList.valueOf(color(R.color.brand)));
         chip.setEnsureMinTouchTargetSize(true);
+        chip.setChipCornerRadius(dp(18));
         chip.setChipStrokeWidth(dp(1));
+        chip.setChipStrokeColor(chipStroke());
+        chip.setChipBackgroundColor(checkedColors(R.color.brand_soft, R.color.floor));
+        chip.setTextColor(color(R.color.ink));
+        chip.setRippleColor(ColorStateList.valueOf(color(R.color.brand_soft)));
         return chip;
+    }
+
+    /** Neutral outline; the brand colour marks a chip with an active choice. */
+    private ColorStateList chipStroke() { return checkedColors(R.color.brand, R.color.chip_stroke); }
+
+    private ColorStateList checkedColors(int checked, int normal) {
+        return new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{color(checked), color(normal)});
     }
 
     private void setButton(MaterialButton button, String text, int icon, boolean enabled, View.OnClickListener click) {
