@@ -1,24 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">ExpoFlow</string>
     <string name="brand_name">ExpoFlow</string>
     <string name="demo_time">HỘI NGHỊ · 09:00–10:30</string>
-    <string name="map_summary">180 địa điểm · 4 hội trường · 8 phòng · 168 bảng poster</string>
     <string name="reset_view">Toàn cảnh</string>
     <string name="zoom_in">Phóng to</string>
     <string name="zoom_out">Thu nhỏ</string>
     <string name="legend">Chú thích</string>
-    <string name="legend_details">+ Còn nhận: xanh ngọc\n= Đủ chỗ: hổ phách, vân chéo\n× Đã đóng: xám, dấu gạch chéo\n— Không có phiên: viền nét đứt\nĐang chọn: viền xanh đậm\n\nH: hội trường · R: phòng họp\nÔ nhỏ: bảng poster\nChạm bên ngoài để đóng.</string>
+    <string name="legend_details">+ Còn nhận: xanh ngọc\n= Đủ chỗ: hổ phách, vân chéo\n× Đã đóng: xám, gạch chéo\n— Không có phiên: viền nét đứt\n\nViền xanh đậm: đang chọn\nDấu trang tím: mục quan tâm\nVòng ✓ xanh đậm: phiên đã đăng ký\nMờ: nằm ngoài bộ lọc\n\nH: hội trường · R: phòng họp\nÔ nhỏ: bảng poster</string>
+
+    <!-- Search and filters -->
+    <string name="search_hint">Tìm phiên, bài, tác giả</string>
+    <string name="group_type">Loại</string>
+    <string name="group_zone">Khu</string>
+    <string name="group_topic">Chủ đề</string>
+    <string name="group_status">Tình trạng</string>
+    <string name="group_count">%1$s · %2$d</string>
+    <string name="group_closed">%1$s ▾</string>
+    <string name="group_open">%1$s ▴</string>
+    <string name="interest_only">Chỉ mục quan tâm</string>
+    <string name="type_hall">Hội trường</string>
+    <string name="type_room">Phòng họp</string>
+    <string name="type_poster">Poster</string>
+    <string name="zone_option">Khu %1$s</string>
+    <string name="status_open">Còn nhận</string>
+    <string name="status_full">Đủ chỗ</string>
+    <string name="status_closed">Đã đóng</string>
+    <string name="status_none">Không có phiên</string>
+    <string name="query_quoted">“%1$s”</string>
+    <string name="filter_active">Đang lọc: %1$s — %2$d kết quả</string>
+    <string name="filter_outside">%1$s · %2$d mục quan tâm ngoài bộ lọc</string>
+    <string name="filter_empty">Không có kết quả cho %1$s</string>
+    <string name="clear_filter">Xóa lọc</string>
+
+    <!-- Bottom Sheet header -->
+    <string name="tab_details">Chi tiết</string>
+    <string name="tab_interests">Quan tâm</string>
+    <string name="tab_interests_count">Quan tâm · %1$d</string>
     <string name="explore_title">Khám phá hội nghị</string>
-    <string name="explore_hint">Chạm hội trường, phòng họp hoặc bảng poster để xem thông tin. Chạm lại để bỏ chọn.</string>
-    <string name="open_sessions">8 phiên còn nhận đăng ký · Dữ liệu minh họa</string>
+    <string name="explore_summary" tools:ignore="PluralsCandidate">%1$d phiên còn nhận · %2$d quan tâm · %3$d đã đăng ký</string>
+    <string name="header_hint">Chạm hội trường, phòng hoặc bảng poster để xem chi tiết.</string>
+    <string name="object_heading">%1$s · %2$s</string>
+    <string name="subtitle_open">+ Còn nhận · %1$s %2$d/%3$d</string>
+    <string name="subtitle_full">= Đủ chỗ · %1$s %2$d/%3$d</string>
+    <string name="subtitle_closed">× Đã đóng đăng ký · %1$s</string>
+    <string name="subtitle_registered">✓ Đã đăng ký %1$s · %2$d/%3$d</string>
+    <string name="no_session">Chưa có phiên trong khung giờ này.</string>
+    <string name="suffix_outside">%1$s · Ngoài bộ lọc</string>
+    <string name="btn_interest_add">Quan tâm</string>
+    <string name="btn_interest_saved">Đã lưu</string>
+    <string name="btn_register">Đăng ký phiên</string>
+    <string name="btn_register_poster">Đăng ký phiên poster</string>
+    <string name="btn_full">Đủ chỗ · %1$d/%2$d</string>
+    <string name="btn_closed">Đã đóng đăng ký</string>
+    <string name="btn_unregister">Hủy đăng ký</string>
+    <string name="confirm_title">Xác nhận đăng ký %1$s?</string>
+    <string name="confirm_detail">%1$s–%2$s · %3$s · Đăng ký mẫu, không gửi dữ liệu</string>
+    <string name="cancel">Hủy</string>
+    <string name="confirm">Xác nhận</string>
+
+    <!-- Snackbars -->
+    <string name="snack_registered">Đã đăng ký %1$s</string>
+    <string name="snack_view">Xem</string>
+    <string name="snack_unregistered">Đã hủy đăng ký %1$s</string>
+    <string name="snack_interest_removed">Đã xóa %1$s khỏi quan tâm</string>
+    <string name="undo">Hoàn tác</string>
+
+    <!-- Details -->
+    <string name="explore_hint">Kéo để di chuyển, dùng hai ngón hoặc nút +/− để thu phóng. Chạm nền khu poster khi đang xem toàn cảnh để phóng vào khu. Chạm lại đối tượng đang chọn hoặc khoảng trống để bỏ chọn.</string>
+    <string name="session_time">%1$s · %2$s–%3$s</string>
+    <string name="chair">Chủ tọa: %1$s</string>
+    <string name="topic">Chủ đề: %1$s</string>
+    <string name="capacity_status">%1$d/%2$d chỗ · %3$s</string>
+    <string name="poster_location">Khu %1$s · Bảng %2$s</string>
+    <string name="poster_byline">%1$s\n%2$s</string>
+    <string name="registered_via">✓ Đã đăng ký %1$s (từ %2$s)</string>
+    <string name="registered_here">✓ Đã đăng ký %1$s</string>
+    <string name="outside_note">Mục này nằm ngoài bộ lọc hiện tại.</string>
     <string name="focus_object">Định vị trên sơ đồ</string>
     <string name="clear_selection">Bỏ chọn</string>
-    <string name="no_session">Chưa có phiên trong khung giờ này.</string>
     <string name="session_open">+ Còn nhận đăng ký</string>
     <string name="session_full">= Đủ chỗ</string>
     <string name="session_closed">× Đã đóng đăng ký</string>
-    <string name="object_heading">%1$s · %2$s</string>
-    <string name="session_info">%1$s · %2$s–%3$s · %4$d/%5$d chỗ</string>
-    <string name="poster_byline">%1$s\n%2$s</string>
+
+    <!-- Interest list -->
+    <string name="interests_empty">Chưa có mục quan tâm. Chọn một địa điểm rồi nhấn Quan tâm.</string>
+    <string name="interests_summary" tools:ignore="PluralsCandidate">%1$d mục · %2$d ngoài bộ lọc · chạm để định vị</string>
+    <string name="registered_group">Phiên đã đăng ký</string>
+    <string name="registered_none">Chưa đăng ký phiên nào.</string>
+    <string name="label_registered">Đã đăng ký</string>
+    <string name="label_outside">Ngoài bộ lọc</string>
+    <string name="registered_row">%1$s–%2$s · từ %3$s</string>
+    <string name="remove_interest">Xóa %1$s khỏi quan tâm</string>
 </resources>

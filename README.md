@@ -1,6 +1,6 @@
 # ExpoFlow — Sơ đồ hội nghị khoa học
 
-Bài giữa kỳ học phần Phát triển phần mềm cho thiết bị di động, sử dụng Android native và Java. Đề tài: **Sơ đồ hội nghị khoa học**, thuộc phương án phòng hội nghị/triển lãm. Bản hiện tại vẽ 180 địa điểm trên một Canvas, hỗ trợ Pan có biên, Pinch-to-Zoom, chạm chọn, xem thông tin, định vị và Reset View có chuyển động.
+Bài giữa kỳ học phần Phát triển phần mềm cho thiết bị di động, sử dụng Android native và Java. Đề tài: **Sơ đồ hội nghị khoa học**, thuộc phương án phòng hội nghị/triển lãm. Ứng dụng vẽ 180 địa điểm trên một Canvas, hỗ trợ Pan có biên, Pinch-to-Zoom, chạm chọn, tìm kiếm và lọc, danh sách quan tâm, đăng ký mẫu theo phiên trong Bottom Sheet hai nấc và Reset View có chuyển động.
 
 ## Thông tin bài nộp
 
@@ -9,7 +9,7 @@ Bài giữa kỳ học phần Phát triển phần mềm cho thiết bị di đ�
 | Sinh viên, MSSV, lớp | Chưa điền |
 | Đề tài cụ thể | Sơ đồ hội nghị khoa học: hội trường, phòng họp và khu poster |
 | Hạn nộp | Chưa xác nhận |
-| Công nghệ | Android native, Java 17; Custom View/Canvas |
+| Công nghệ | Android native, Java 17; Custom View/Canvas; AndroidX AppCompat, Material Components, Lifecycle (ViewModel, SavedStateHandle) |
 | Dữ liệu | Mock data cục bộ, không cần mạng khi chạy |
 | GitHub | [DongQuanz/mobile-gk-android](https://github.com/DongQuanz/mobile-gk-android), private |
 | Video minh họa | Chưa có; yêu cầu dài 01–05 phút |
@@ -18,19 +18,24 @@ Bài giữa kỳ học phần Phát triển phần mềm cho thiết bị di đ�
 
 Ứng dụng cho người tham dự khám phá hội nghị khoa học: các hội trường tổ chức keynote/phiên toàn thể, phòng họp tổ chức phiên chuyên đề hoặc workshop, sảnh và hành lang ngoài phòng dành cho poster session. Người dùng xem phiên báo cáo hoặc nghiên cứu, lưu mục quan tâm và đăng ký tham dự mẫu. Toàn bộ dữ liệu sự kiện và đăng ký là dữ liệu giả lập.
 
-Đã triển khai: 4 hội trường, 8 phòng họp và 168 bảng poster theo bố cục phân khu; bốn trạng thái phiên; Pan/Zoom có giới hạn, zoom quanh tâm hai ngón; chạm chọn/bỏ chọn; chạm nền khu ở toàn cảnh để zoom vào khu; nút +/−, Toàn cảnh, chú thích; khung thông tin cuộn được, nút định vị; lưu lựa chọn và camera qua `onSaveInstanceState`. Màn ngang đặt khung thông tin bên phải, dành ít nhất nửa chiều rộng cho bản đồ.
+Đã triển khai:
 
-Chưa triển khai: tìm kiếm/bộ lọc, danh sách quan tâm, Expandable Bottom Sheet và luồng xác nhận/đăng ký mẫu. Khung thông tin hiện tại phục vụ kiểm tra Canvas, chưa phải Bottom Sheet hoàn chỉnh. Chưa có minimap, lưu đăng ký lâu dài hoặc video.
+- **Sơ đồ:** 4 hội trường, 8 phòng họp và 168 bảng poster theo bố cục phân khu; bốn tình trạng phiên (còn nhận, đủ chỗ, đã đóng, không có phiên) phân biệt bằng màu kèm ký hiệu; legend rút gọn ở góc bản đồ, chạm để mở chú thích đầy đủ.
+- **Tương tác:** Pan có biên, zoom quanh tâm hai ngón, nút +/−; chạm chọn, chạm lại hoặc chạm khoảng trống để bỏ chọn; chạm nền khu poster ở toàn cảnh để zoom vào khu; Reset View có chuyển động, giữ lựa chọn và bộ lọc.
+- **Tìm kiếm và lọc:** tìm theo mã, tên địa điểm, tiêu đề phiên/bài, chủ tọa và tác giả, không phân biệt hoa thường hay dấu tiếng Việt. Chip lọc theo loại, khu, chủ đề, tình trạng và "Chỉ mục quan tâm". Dải kết quả hiển thị điều kiện, số kết quả và số mục quan tâm nằm ngoài bộ lọc; có nút xóa lọc và kiểu cảnh báo khi không có kết quả. Mục không khớp được làm mờ nhưng vẫn chạm xem được.
+- **Bottom Sheet hai nấc:** phần đầu luôn hiển thị mã, tên, tình trạng và hai nút Quan tâm/Đăng ký. Tab Chi tiết hiển thị phiên hoặc bài poster, thanh sức chứa và nút định vị; tab Quan tâm liệt kê mục đã lưu và các phiên đã đăng ký, chạm để định vị, nút ✕ để xóa, Snackbar có Hoàn tác.
+- **Đăng ký mẫu:** thẻ xác nhận nằm ngay trong sheet; mỗi phiên chỉ đăng ký một lần, kể cả khi mở từ bảng poster khác cùng phiên. Phiên đủ chỗ, đã đóng hoặc trống thì không đăng ký được, kèm lý do. Hủy đăng ký thực hiện ngay và có Hoàn tác.
+- **Giữ trạng thái:** lựa chọn, danh sách quan tâm, đăng ký, bộ lọc, nhóm chip đang mở, tab, nấc sheet, thẻ xác nhận đang chờ và camera đều được giữ khi xoay màn hình.
 
-## Thiết kế trải nghiệm (dự kiến)
+Chưa triển khai: tab Kết quả khi lọc (Q5, ưu tiên thấp), minimap, lưu đăng ký lâu dài ngoài vòng đời ứng dụng và video minh họa.
 
-Bản thiết kế ngày 27/11/2026 là phương án tổng thể. Mã hiện tại đã triển khai nền tảng sơ đồ và camera; các chi tiết Bottom Sheet, thư viện và luồng đăng ký trong thiết kế vẫn là kế hoạch.
+## Thiết kế trải nghiệm
 
-Xem [đặc tả trải nghiệm](design/UX_DESIGN.md) và [bản phác thảo dọc/ngang](design/ux-sketch.html). Tải hoặc clone repository rồi mở file HTML bằng trình duyệt để xem phác thảo; các quyết định Q1–Q5 trong đặc tả vẫn ở trạng thái đề xuất.
+Xem [đặc tả trải nghiệm](design/UX_DESIGN.md) và [bản phác thảo dọc/ngang](design/ux-sketch.html); mở file HTML bằng trình duyệt sau khi tải hoặc clone repository. Sinh viên đã duyệt cả năm quyết định Q1–Q5 theo phương án đề xuất: dùng Material và Lifecycle; neo sheet ở góc phải khi xoay ngang; ở toàn cảnh, chạm trúng bảng thì chọn, chạm nền khu thì zoom; xác nhận đăng ký ngay trong sheet; tab Kết quả để ưu tiên thấp. Các điểm mã thực tế khác bản phác thảo được ghi ở từng mục dưới đây.
 
 - **Bố cục sơ đồ:** bản đồ 2000 × 1360 đơn vị, chia ba dải ngang. Bốn hội trường ở trên, bốn khu poster ở sảnh giữa (mỗi khu 7 cột × 6 hàng bảng), tám phòng họp ở dưới; trục chính rộng 120 đơn vị nối lối vào với hành lang Bắc và Nam. Mỗi khu poster nằm dưới hội trường cùng chủ đề.
-- **Màn hình dọc:** thanh tiêu đề, ô tìm kiếm và chip lọc ở trên; Canvas ở giữa với nút chú thích, Reset View, phóng to/thu nhỏ; Bottom Sheet hai nấc. Khi mở rộng, sheet dừng lại để bản đồ còn ít nhất 160 dp.
-- **Màn hình ngang:** tiêu đề, tìm kiếm và chip lọc gộp thành một hàng; Bottom Sheet neo góc dưới phải, rộng 360 dp, bản đồ bên trái luôn tương tác được.
+- **Màn hình dọc:** thanh tiêu đề, ô tìm kiếm và chip lọc ở trên, hàng tùy chọn của nhóm chip đang mở nằm ngay bên dưới. Canvas ở giữa với nút Toàn cảnh và +/− ở mép phải, legend rút gọn ở góc trái. Bottom Sheet hai nấc: nấc thu gọn cao bằng phần đầu sheet (đo khi chạy, khoảng 170 dp trên máy thử); nấc mở rộng cao `min(60% chiều cao, chiều cao − thanh công cụ − 160 dp)`. Khi sheet mở, nút Toàn cảnh bám theo mép sheet, nút +/− và legend tạm ẩn.
+- **Màn hình ngang:** tiêu đề, tìm kiếm và chip lọc gộp thành một hàng; Bottom Sheet neo góc dưới phải, rộng `min(360 dp, ½ chiều rộng)`, mở rộng đến sát thanh công cụ. Bản đồ phủ toàn bộ chiều ngang nhưng Fit/Reset căn theo phần bên trái cột sheet.
 - **Mức chi tiết:** toàn cảnh hiện nhãn khu và mã địa điểm; zoom vào sẽ lần lượt hiện tên phiên rồi mã từng bảng. Nhãn giữ cỡ chữ trên màn hình, không phóng theo bản đồ.
 - **Luồng chính:** toàn cảnh → tìm/lọc → chạm đối tượng → xem chi tiết → quan tâm → xác nhận đăng ký mẫu ngay trong Bottom Sheet → xem lại danh sách quan tâm và phiên đã đăng ký. Phiên đủ chỗ hoặc đóng đăng ký chỉ cho xem thông tin, kèm lý do.
 
@@ -47,7 +52,7 @@ Hoặc cấu hình `JAVA_HOME` trỏ tới JDK, `ANDROID_HOME` trỏ tới Andro
 .\gradlew.bat lintDebug
 ```
 
-Trên macOS/Linux dùng `sh ./gradlew assembleDebug` và `sh ./gradlew lintDebug`. Lần đầu cần Internet để tải Gradle và dependency chưa có trong cache.
+Trên macOS/Linux dùng `sh ./gradlew assembleDebug` và `sh ./gradlew lintDebug`. Lần đầu cần Internet để tải Gradle và các thư viện AndroidX/Material (`appcompat 1.7.1`, `material 1.13.0`, `lifecycle 2.9.4`) từ Google Maven và Maven Central.
 
 APK debug được tạo tại `app/build/outputs/apk/debug/app-debug.apk`. Khi thiết bị hoặc máy ảo đã kết nối, chạy:
 
@@ -65,14 +70,17 @@ app/
   src/main/
     AndroidManifest.xml
     java/vn/edu/mobile/spatialmap/
-      MainActivity.java
+      MainActivity.java, MapViewModel.java
       model/ (Bounds, MapObject, PosterZone, Session,
               PosterPresentation, ConferenceData)
+      state/ (ConferenceState, MapFilter, SearchIndex)
       map/ (MapCamera, HitTester, ConferenceMapView)
-    res/layout/activity_main.xml
-    res/values/
+    res/layout/ (activity_main, sheet, map_area, search_field,
+                 filter_groups, filter_options)
+    res/layout-land/activity_main.xml
+    res/values/ (strings, colors, styles)
     res/values-v27/
-    res/drawable/
+    res/drawable/ (icon vector, nền sheet và lớp phủ)
   src/test/java/vn/edu/mobile/spatialmap/CoreChecks.java
   src/androidTest/java/vn/edu/mobile/spatialmap/MapSmokeInstrumentation.java
 gradle/wrapper/
@@ -83,13 +91,35 @@ gradlew
 gradlew.bat
 ```
 
-`model/` là dữ liệu Java thuần, các trường bất biến và danh sách chỉ đọc. `MapCamera` xử lý toán học góc nhìn, `HitTester` nhận tọa độ world để tìm đối tượng, `ConferenceMapView` vẽ toàn bộ sơ đồ và nhận gesture. `MainActivity` sở hữu ID đang chọn, cập nhật đồng thời viền chọn trên Canvas và khung thông tin; lớp vẽ phát sự kiện, không tự sửa mô hình. Activity xử lý system insets và đổi bố cục theo hướng màn hình.
+Ứng dụng chia thành bốn lớp, luồng dữ liệu một chiều:
+
+| Lớp | Thành phần | Trách nhiệm |
+| --- | --- | --- |
+| Dữ liệu | `model/` | Java thuần, trường bất biến, danh sách chỉ đọc; không phụ thuộc Android. |
+| Trạng thái | `state/`, `MapViewModel` | `ConferenceState` là nguồn trạng thái duy nhất và giữ mọi quy tắc nghiệp vụ (lọc, quan tâm, đăng ký). `MapViewModel` là điểm sửa duy nhất: gọi `ConferenceState`, ghi vào `SavedStateHandle` rồi phát `LiveData` một lần. |
+| Vẽ và gesture | `map/` | `MapCamera` xử lý toán học góc nhìn, `HitTester` tìm đối tượng theo tọa độ world. `ConferenceMapView` chỉ đọc trạng thái để vẽ và báo sự kiện chạm, không tự sửa dữ liệu. |
+| Giao diện | `MainActivity`, layout | Chuyển thao tác người dùng thành lệnh gửi ViewModel; khi nhận trạng thái mới thì render lại Canvas, chip lọc, dải kết quả, tab, phần đầu sheet và nội dung sheet từ cùng một giá trị. |
+
+Nhờ vậy, chọn trên Canvas cập nhật sheet, còn chọn trong danh sách thì định vị và vẽ viền chọn trên Canvas: hai chiều đồng bộ qua một trạng thái chứ không qua callback chéo giữa các View. Activity xử lý system insets (thanh hệ thống, notch, bàn phím) ở View gốc; bố cục dọc/ngang dùng hai tệp `activity_main.xml` chung các phần `include`.
 
 ## Dữ liệu và trạng thái
 
 `ConferenceData.createDemo()` tạo 180 địa điểm, 4 khu, 14 phiên và 164 bài poster trong khung giờ 09:00–10:30. Có 8 phiên còn nhận, 3 đủ chỗ, 3 đóng đăng ký; R6/R8 và D-39…D-42 không có phiên. Mỗi đối tượng có ID ổn định, vùng chữ nhật, khu vật lý và tham chiếu phiên/bài. Phiên poster dùng chung cho các bảng trong khu, không có sức chứa độc lập cho từng bảng. Nội dung nghiên cứu, tên tác giả và số chỗ đều là dữ liệu minh họa.
 
-Lựa chọn tách khỏi trạng thái gốc của phiên: chạm lại hoặc chạm khoảng trống chỉ bỏ viền chọn. Bundle lưu `selectedObjectId` và camera gồm tâm world, tỷ lệ tương đối `scale / fitScale`; khi tạo lại giao diện, tính fit theo vùng Canvas mới rồi giới hạn camera. Chưa lưu danh sách quan tâm, bộ lọc hoặc đăng ký vì các chức năng đó chưa triển khai. ViewModel/SavedStateHandle vẫn là phương án cho giai đoạn tích hợp tiếp theo.
+Trạng thái tương tác nằm trong `ConferenceState`, tách khỏi dữ liệu gốc:
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `selectedId` | Đối tượng đang xem, có thể rỗng. |
+| `interests` | Danh sách ID quan tâm, giữ thứ tự thêm, không trùng. |
+| `registrations` | Phiên đã đăng ký mẫu → bảng/địa điểm đã dùng để đăng ký. |
+| `filter` (`MapFilter`) | Từ khóa, tập giá trị theo nhóm loại/khu/chủ đề/tình trạng, cờ chỉ mục quan tâm. Cùng nhóm là OR, khác nhóm và với từ khóa là AND. |
+| `pendingSessionId` | Phiên đang chờ xác nhận; tự hủy khi chọn đối tượng khác. |
+| `sheetExpanded`, `tab`, `openFilterGroup` | Nấc sheet, tab đang xem, nhóm chip đang mở. |
+
+Các quy tắc chính: bộ lọc chỉ đổi hiển thị, không bỏ chọn và không xóa quan tâm hay đăng ký; Reset View không xóa bộ lọc. Bỏ quan tâm không hủy đăng ký. Sức chứa hiển thị cộng thêm một chỗ của người dùng khi đã đăng ký (P-B 64/80 → 65/80), nên phiên vừa được lấp chỗ cuối sẽ chuyển sang tình trạng đủ chỗ. Tập mục khớp lọc được tính lại khi bộ lọc, danh sách quan tâm hoặc đăng ký thay đổi, không tính trong `onDraw()`. `SearchIndex` chuẩn hóa văn bản một lần khi khởi tạo: tách dấu bằng `Normalizer` NFD, bỏ dấu, đổi `đ` thành `d`, chuyển chữ thường.
+
+Mỗi thay đổi được ghi vào `SavedStateHandle` dưới dạng chuỗi và danh sách chuỗi để hỗ trợ khôi phục trạng thái. Giữ trạng thái sau khi xoay màn hình đã được kiểm tra; trường hợp hệ thống dừng tiến trình nền chưa được xác minh trên thiết bị. Khi khôi phục, danh sách quan tâm loại ID không tồn tại hoặc trùng; đăng ký loại mã phiên không tồn tại. Camera lưu tâm world của vùng nhìn `V` và tỷ lệ tương đối `scale / fitScale`; khi tạo lại giao diện, ứng dụng tính fit theo `V` mới rồi giới hạn camera.
 
 ## Tọa độ và hit-testing
 
@@ -102,15 +132,27 @@ worldX  = (screenX - tx) / s
 worldY  = (screenY - ty) / s
 ```
 
-View đổi pixel đầu vào thành dp bằng mật độ thiết bị; Canvas áp mật độ một lần, sau đó vẽ theo cùng phép biến đổi trên. Bản đồ rộng 2000 × 1360 đơn vị; `fitScale = min(viewWidth / 2080, viewHeight / 1440)`, `maxScale = 2.5`. Khi zoom, tính world dưới tiêu điểm theo tỷ lệ cũ, rồi đặt `tx = focusX − worldX * newScale` (tương tự trục y). Cuối cùng kẹp camera theo biên; khi chạm giới hạn Pan, ưu tiên giữ bản đồ trong vùng cho phép.
+View đổi pixel đầu vào thành dp bằng mật độ thiết bị; Canvas áp mật độ một lần, sau đó vẽ theo cùng phép biến đổi trên. Bản đồ rộng 2000 × 1360 đơn vị, `maxScale = 2.5`.
 
-Theo mỗi trục, nếu bản đồ nhỏ hơn vùng nhìn thì căn giữa; nếu lớn hơn, giới hạn độ dịch trong `[viewport − worldSize * s − margin, margin]`, với `margin = min(48dp, viewport / 4)`. Reset nội suy tâm/tỷ lệ trong 300 ms, tôn trọng thiết lập tắt animation của hệ thống và giữ lựa chọn. Định vị dùng tâm của đối tượng, tỷ lệ 0.6 cho hội trường, 0.8 cho phòng và 1.2 cho bảng.
+**Vùng nhìn hiệu dụng `V`.** Canvas phủ cả phần nằm dưới Bottom Sheet để không lộ khoảng trống ở góc bo của sheet, nhưng Fit, Reset, định vị và giới hạn Pan chỉ tính trên `V`: phần View trừ đi các lớp phủ. Ở màn dọc, mép dưới `V` theo vị trí sheet trong lúc kéo và ở cả hai nấc; ở màn ngang, bỏ cột sheet bên phải. Khi đang lọc, `V` còn bỏ dải kết quả ở trên. Sheet mở rộng có thể che quá nửa chiều cao View; camera chỉ chặn các inset bất hợp lệ để luôn còn ít nhất 1 dp trên mỗi trục.
+
+```text
+V = [insetLeft, insetTop, width − insetRight, height − insetBottom]
+fitScale = min(V.width / 2080, V.height / 1440)
+tâm V    = (V.left + V.width / 2, V.top + V.height / 2)
+```
+
+Khi zoom, tính world dưới tiêu điểm theo tỷ lệ cũ, rồi đặt `tx = focusX − worldX * newScale` (tương tự trục y). Cuối cùng kẹp camera theo biên. Theo mỗi trục, nếu bản đồ nhỏ hơn `V` thì căn giữa trong `V`; nếu lớn hơn, giới hạn độ dịch trong `[V.start + V.size − worldSize * s − margin, V.start + margin]`, với `margin = min(48dp, V.size / 4)`.
+
+Khi `V` đổi do xoay màn hình, kéo sheet, sheet đổi kích thước hoặc dải lọc xuất hiện, camera giữ điểm world ở tâm `V` và tỷ lệ `s / fitScale`, rồi giới hạn lại. Animation camera đang chạy được dừng khi inset đổi để tránh tiếp tục về đích tính theo vùng nhìn cũ. Reset nội suy tâm/tỷ lệ trong 300 ms, tôn trọng thiết lập tắt animation của hệ thống, giữ lựa chọn và bộ lọc. Định vị đưa đối tượng vào tâm `V` với tỷ lệ tối thiểu 0,6 cho hội trường, 0,8 cho phòng, 1,2 cho bảng, không thu nhỏ nếu đang zoom sâu hơn; không cộng thêm độ bù sheet vì `V` đã loại phần bị che. Sau định vị, viền chọn nháy hai lần.
 
 Hit-testing đổi điểm chạm về world và kiểm tra hình chữ nhật **gồm cả biên**; hình nhỏ nhất được ưu tiên nếu có chồng lấn. Khi không trúng hình, lấy mục gần nhất trong 8 dp tính theo khoảng cách Euclid đến hình chữ nhật; bằng khoảng cách thì ưu tiên hình nhỏ. Ở `s < 0.35`, bảng poster chỉ nhận chạm chính xác trong hình, không nới vùng; chạm nền khu sẽ zoom vào khu. Màu góc bo là phần trang trí, vùng hit vẫn là chữ nhật. Gesture vượt touch slop hoặc có từ hai ngón sẽ không tạo tap khi nhấc tay; khi nhấc một ngón sau pinch, cập nhật lại điểm kéo để tránh nhảy camera.
 
 ## Hiệu năng
 
-180 đối tượng dùng chung một Custom View, không tạo 180 View/Button. Hai Paint, RectF và hiệu ứng nét đứt được tạo một lần; hình học và dữ liệu tạo ngoài `onDraw()`. Bỏ qua đối tượng ngoài vùng nhìn; chữ giữ cỡ màn hình và mã bảng chỉ hiện từ tỷ lệ 0.6. Trạng thái đủ chỗ có vân chéo, đóng có dấu gạch, trống có viền đứt, lựa chọn vẽ ở lớp cuối. Chỉ `invalidate()` khi gesture, lựa chọn hoặc animation thay đổi; không có vòng lặp vẽ lúc đứng yên. Chưa đo FPS hoặc kiểm tra liên tục trên thiết bị thật/250 đối tượng.
+180 đối tượng dùng chung một Custom View, không tạo 180 View/Button. Hai Paint, một RectF, một Path và hiệu ứng nét đứt được tạo một lần; hình học, dữ liệu và chỉ mục tìm kiếm tạo ngoài `onDraw()`. Bỏ qua đối tượng ngoài vùng nhìn; chữ giữ cỡ màn hình và mã bảng chỉ hiện từ tỷ lệ 0,6. Trạng thái đủ chỗ có vân chéo, đóng có dấu gạch, trống có viền đứt. Mục ngoài bộ lọc được làm mờ bằng cách nhân alpha vào màu của Paint, không dùng `saveLayer`. Dấu trang quan tâm và huy hiệu ✓ đã đăng ký giữ kích thước cố định trên màn hình; lựa chọn vẽ ở lớp cuối. `onDraw()` chỉ tra cứu tập ID khớp lọc đã tính sẵn (`HashSet`). Chỉ `invalidate()` khi gesture, trạng thái hoặc animation thay đổi; không có vòng lặp vẽ lúc đứng yên.
+
+Danh sách trong sheet được dựng lại từ trạng thái mỗi lần thay đổi; với tối đa 180 mục quan tâm cách này vẫn đủ nhẹ nên chưa dùng RecyclerView. Thêm AndroidX/Material làm APK debug tăng lên khoảng 6,8 MB. Chưa đo FPS hoặc kiểm tra liên tục trên thiết bị thật hay với 250 đối tượng.
 
 ## Kiểm tra
 
@@ -121,6 +163,12 @@ Ngày 27/11/2026, chạy lại `assembleDebug lintDebug` trên bản xuất sạ
 Sau khi triển khai sơ đồ ngày 27/11/2026: build APK chính và APK kiểm thử thành công; lint 0 lỗi, 4 cảnh báo cấu hình/công cụ (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `DataExtractionRules`). `checkMapCore` đạt 7 nhóm, 18.813 phép kiểm tra: dữ liệu/tham chiếu, vị trí/phân khu, không chồng lấn, tọa độ, tiêu điểm zoom, giới hạn Pan, resize và hit-testing/biên. Sai số kiểm tra tọa độ là 0.002 đơn vị.
 
 `MapSmokeInstrumentation` đạt 20 kiểm tra trên máy ảo `MSSV24120505_API36` (1080 × 2400, mật độ override 280): chọn/bỏ chọn, pinch bằng MotionEvent hai ngón, giữ tiêu điểm, kéo không phát sinh tap, chọn B-17 sau Pan/Zoom, Reset giữ lựa chọn, xoay dọc/ngang/dọc giữ lựa chọn và tỷ lệ zoom, xem phòng trống/phiên đủ chỗ/đóng. Đã xem ảnh dọc/ngang và kiểm tra thủ công chú thích, zoom vào nền khu A, mở bài A-01. Máy ảo có System UI ANR lúc khởi động nguội; chọn chờ rồi chạy tiếp, không thấy lỗi AndroidRuntime của ứng dụng trong lần kiểm tra. Chưa kiểm tra API 26/thiết bị thật, pinch ở mọi góc, chuyển pinch → kéo trong cùng gesture hoặc đo FPS. Kết quả này chưa thay cho kiểm thử do sinh viên thực hiện.
+
+Sau khi tích hợp tìm/lọc, quan tâm, đăng ký và Bottom Sheet ngày 28/11/2026: `checkMapCore assembleDebug assembleDebugAndroidTest lintDebug` thành công. `checkMapCore` đạt 10 nhóm, 18.859 phép kiểm tra; ba nhóm mới kiểm tra vùng nhìn `V` (fit, tâm, xoay, giới hạn Pan, chặn inset), tìm/lọc (bỏ dấu, `đ`, OR trong nhóm, AND giữa nhóm, kết quả rỗng, lọc không làm mất lựa chọn/quan tâm) và quan tâm/đăng ký (thứ tự, hoàn tác, chỉ một đăng ký mỗi phiên, phiên đủ chỗ/đóng/trống, khôi phục loại ID lạ). Lint 0 lỗi, 13 cảnh báo: 9 cảnh báo phiên bản công cụ/thư viện và `targetSdk` (`OldTargetApi`, `AndroidGradlePluginVersion`, 6 `GradleDependency`), cùng `DataExtractionRules`, 3 `MergeRootFrame` và 1 `Overdraw` cho bố cục.
+
+`MapSmokeInstrumentation` đạt 41 kiểm tra trên cùng máy ảo. Ngoài các ca cũ (đã chuyển sang vùng nhìn `V`), bộ thử kiểm tra phần đầu sheet thu gọn nằm trọn trên màn hình ở cả hai hướng; tìm "VONG MAC" ra 7 kết quả; đối tượng ngoài bộ lọc vẫn xem được; xóa lọc; lọc Khu B (45 kết quả), tổ hợp rỗng; Reset giữ bộ lọc; lưu quan tâm; thẻ xác nhận đăng ký còn sau khi xoay; xác nhận tăng sức chứa 64 → 65/80; bảng B-03 hiển thị "Đã đăng ký P-B (từ B-17)"; hủy đăng ký và hoàn tác; tab Quan tâm mở sheet; chạm mục để định vị; tab và nấc sheet còn sau khi xoay; xóa mục quan tâm không hủy đăng ký và hoàn tác được; phiên đủ chỗ/đóng có nút đăng ký bị vô hiệu. Kiểm tra theo chữ không phát hiện lỗi sheet bị đẩy ra ngoài màn hình (do đặt `layout_gravity=bottom` cùng `BottomSheetBehavior`); lỗi này được phát hiện khi xem ảnh chụp, đã sửa và bổ sung kiểm tra vị trí. Khi khởi động nguội, máy ảo hiện hộp thoại ANR của launcher che ứng dụng; đóng hộp thoại rồi chạy lại.
+
+Sau khi sửa Toàn cảnh khi sheet mở rộng ngày 28/11/2026: build APK chính/kiểm thử và lint thành công (0 lỗi/13 cảnh báo); `checkMapCore` đạt 10 nhóm/18.866 phép kiểm tra. Smoke API 36 đạt 46 kiểm tra, thêm đo biên toàn bộ bản đồ sau Reset trong khoảng giữa dải lọc và sheet mở rộng, giữ lựa chọn/lọc/quan tâm/đăng ký/tab, kéo sheet lên/xuống bằng MotionEvent và đo định vị B-17 cả hai trục. Đã xem ảnh xác nhận toàn cảnh không bị sheet che khi có và không có bộ lọc. Lượt chạy này không gặp ANR; nguyên nhân ANR đã ghi ở AI-009 vẫn chưa xác định. Chưa kiểm tra cuộn danh sách dài, process death, cỡ chữ lớn, API 26/máy thật hoặc FPS.
 
 Chạy kiểm tra lõi từ repository:
 
@@ -137,7 +185,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w vn.edu.mobile.spatialmap.test/vn.edu.mobile.spatialmap.MapSmokeInstrumentation
 ```
 
-Đọc dòng `PASS: 20 device checks` để xác nhận; nếu có `FAIL` thì bộ thử chưa đạt, kể cả khi lệnh adb trả mã 0. Runner lấy ngưỡng nhận pinch từ thiết bị, xoay màn hình qua UiAutomation và bỏ khóa xoay khi kết thúc; xuất hai ảnh vào thư mục external files của ứng dụng. Bộ thử sẽ mở phiên ứng dụng mới. APK kiểm thử không phải APK dùng để nộp/cài ứng dụng thông thường.
+Đọc dòng `PASS: 46 device checks` để xác nhận; nếu có `FAIL` thì bộ thử chưa đạt, kể cả khi lệnh adb trả mã 0. Runner lấy ngưỡng nhận pinch từ thiết bị, xoay màn hình qua UiAutomation và bỏ khóa xoay khi kết thúc; xuất bốn ảnh (xác nhận đăng ký, màn ngang, toàn cảnh khi sheet mở rộng, danh sách quan tâm) vào thư mục external files của ứng dụng. Nếu thao tác chạm báo lỗi "not directed at a window owned by", có một cửa sổ hệ thống (thường là hộp thoại ANR) đang che ứng dụng. Bộ thử sẽ mở phiên ứng dụng mới. APK kiểm thử không phải APK dùng để nộp/cài ứng dụng thông thường.
 
 ## Nhật ký sử dụng AI Agent
 
@@ -152,3 +200,6 @@ Bảng dưới đây tóm tắt các nhiệm vụ đã ghi nhận trong giai đo
 | 27/11/2026 | OpenAI Codex | AI-005: triển khai các lớp dữ liệu trong `model/`, gồm 180 địa điểm, 14 phiên và 164 bài poster; tách địa điểm, phiên và bài trình bày. | Sửa khu vật lý của phòng theo vị trí sơ đồ; kiểm tra số lượng, ID, tham chiếu và sức chứa bằng bộ kiểm tra lõi. Sinh viên brainstorm ngữ cảnh hội nghị, xác định hội trường/phòng/poster ở sảnh, giao Agent đề xuất số lượng và mô hình hóa; thống nhất hướng sản phẩm và duyệt nhật ký. Dữ liệu chỉ là giả lập trong một khung giờ. |
 | 27/11/2026 | OpenAI Codex | AI-006: triển khai `MapCamera`, `HitTester`, `ConferenceMapView`, Activity và tài nguyên; thêm Pan/Zoom, chọn/bỏ chọn, xem thông tin, định vị, Reset View và giữ lựa chọn/camera khi xoay. | Đã kiểm tra các tương tác nền tảng và ảnh dọc/ngang trên API 36. Sinh viên định hướng ưu tiên sơ đồ và tương tác bắt buộc, điều phối bằng yêu cầu kiểm tra tiến độ/tiếp tục triển khai, sau đó duyệt nhật ký. Khung thông tin chưa phải Expandable Bottom Sheet; tìm/lọc, quan tâm và đăng ký chưa có. |
 | 27/11/2026 | OpenAI Codex | AI-007: tạo `CoreChecks`, `MapSmokeInstrumentation`, tác vụ Gradle; cập nhật README, hồ sơ tiến độ và kiểm thử. | Sửa hằng số font, điều chỉnh bộ thử pinch theo ngưỡng thiết bị và xoay màn hình qua UiAutomation. Build thành công; lint 0 lỗi/4 cảnh báo; 7 nhóm/18.813 phép kiểm tra lõi và 20 kiểm tra API 36 đạt. Sinh viên rà soát bản nháp, yêu cầu làm rõ vai trò brainstorm/điều phối/review rồi duyệt ghi nhận. Chưa có kết quả chạy thử trực tiếp của sinh viên; chưa thử máy thật/API 26 hoặc đo FPS. |
+| 28/11/2026 | Claude Code (Claude Opus 5.5) | AI-008: tích hợp tìm kiếm/bộ lọc, danh sách quan tâm, đăng ký mẫu và Bottom Sheet hai nấc trên một nguồn trạng thái. Thêm `state/` (`ConferenceState`, `MapFilter`, `SearchIndex`), `MapViewModel` với `SavedStateHandle`, vùng nhìn `V` trong `MapCamera`; viết lại `ConferenceMapView`, `MainActivity`, layout dọc/ngang và tài nguyên Material; mở rộng `CoreChecks` và `MapSmokeInstrumentation`. | Sinh viên duyệt Q1–Q5 theo phương án đề xuất trước khi Agent viết mã. Agent sửa hai giả định sai trong bộ thử ("võng mạc" có 7 bài; Khu B có phòng R4 đã đóng). Khi xem ảnh chụp, Agent phát hiện sheet thu gọn bị đẩy ra ngoài màn hình dù kiểm tra theo chữ vẫn đạt; đã sửa gravity và thêm kiểm tra vị trí. Dải lọc che hội trường ở màn ngang nên được trừ khỏi `V`. Kết quả: 10 nhóm/18.859 kiểm tra lõi, 41 kiểm tra API 36, lint 0 lỗi/13 cảnh báo. Sinh viên rà soát qua AI-009, yêu cầu sửa Toàn cảnh rồi duyệt bằng yêu cầu push sau AI-010. Chưa có kết quả chạy thử trực tiếp do sinh viên cung cấp; chưa có tab Kết quả, chưa thử máy thật/API 26. |
+| 28/11/2026 | OpenAI Codex | AI-009: rà soát độc lập mục 4 theo yêu cầu đánh giá; đọc mã và chạy lại kiểm thử, sửa README để phân biệt process death chưa kiểm chứng với xoay đã kiểm tra. Không sửa mã chức năng trong đợt rà soát. | JVM 10 nhóm/18.859 phép kiểm tra và build/lint đạt; smoke đạt 41 kiểm tra sau khi đóng hộp thoại ANR. Phát hiện Toàn cảnh bị sheet mở rộng che và một lần ANR khi mở sau cài (chưa xác định nguyên nhân). Sinh viên xem kết quả rồi yêu cầu sửa Toàn cảnh; thực hiện ở AI-010. Chưa có kết quả chạy thử trực tiếp của sinh viên; chưa commit/push. |
+| 28/11/2026 | OpenAI Codex | AI-010: theo yêu cầu sửa của sinh viên, cập nhật vùng nhìn theo vị trí sheet, hỗ trợ inset quá nửa View, dùng chung vùng nhìn cho Reset/zoom/định vị và bỏ độ bù sheet riêng. Sửa Activity, Camera, Canvas; bổ sung hồi quy và cập nhật hồ sơ. | JVM 10 nhóm/18.866 phép kiểm tra; build/lint thành công, 0 lỗi/13 cảnh báo; smoke API 36 đạt 46 kiểm tra gồm kéo sheet lên/xuống, Reset vừa vùng nhìn và định vị hai trục. Đã xem ảnh có/không lọc; không gặp lại ANR trong lượt này, nguyên nhân cũ chưa xác định. Chưa thử cuộn danh sách dài, process death, API 26/máy thật/FPS. Sinh viên yêu cầu điều chỉnh sau rà soát rồi duyệt bản sửa bằng yêu cầu push. Chưa có kết quả chạy thử trực tiếp do sinh viên cung cấp. |

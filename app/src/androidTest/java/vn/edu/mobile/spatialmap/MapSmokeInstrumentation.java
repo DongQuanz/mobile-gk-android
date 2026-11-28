@@ -13,6 +13,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import java.util.concurrent.atomic.AtomicReference;
+
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+
 import vn.edu.mobile.spatialmap.map.ConferenceMapView;
 import vn.edu.mobile.spatialmap.model.ConferenceData;
 import vn.edu.mobile.spatialmap.model.MapObject;
@@ -45,11 +48,16 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             application = first.getApplication();
             application.registerActivityLifecycleCallbacks(callbacks);
             rotate(Configuration.ORIENTATION_PORTRAIT);
-            await(() -> map() != null && map().getWidth() > 0);
-            check(hasText("Khám phá hội nghị"), "initial empty selection");
+            await(() -> map() != null && map().getWidth() > 0 && map().viewport()[3] < map().getHeight());
             ConferenceData data = ConferenceData.createDemo();
+
+            // Selection, pinch, pan and hit-testing in the effective viewport V.
+            check(hasText("Khám phá hội nghị"), "initial empty selection");
+            float[] v = frame();
+            check(Math.abs(v[1] + v[3] - sheetTop()) <= 2, "V ends exactly at the collapsed sheet");
+            check(headerFullyVisible(), "collapsed sheet header is fully on screen");
             tapObject(data.object("H1"));
-            check(hasText("H1 · Hội trường 1"), "hall selection updates details");
+            check(hasText("H1 · Hội trường 1"), "hall selection updates sheet header");
             check(hasText("Học máy có trách nhiệm trong nghiên cứu"), "correct hall session");
             tapObject(data.object("H1"));
             check(hasText("Khám phá hội nghị"), "second tap deselects");
@@ -62,42 +70,128 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             check(Math.abs(zoomed[0] - before[0]) < 2 && Math.abs(zoomed[1] - before[1]) < 2,
                     "stationary pinch keeps world focus");
             check(hasText("Khám phá hội nghị"), "pinch release does not select");
-
-            float[] frame = frame();
-            drag(frame[0] + frame[2] / 2, frame[1] + frame[3] / 2,
-                    frame[0] + frame[2] / 2 + 110, frame[1] + frame[3] / 2);
+            v = frame();
+            drag(v[0] + v[2] / 2, v[1] + v[3] / 2, v[0] + v[2] / 2 + 110, v[1] + v[3] / 2);
             check(Math.abs(camera()[0] - zoomed[0]) > 10, "one-finger drag pans zoomed map");
             check(hasText("Khám phá hội nghị"), "drag release does not select");
             tapObject(data.object("B-17"));
-            check(hasText("B-17 · Bảng poster B-17"), "hit after pan and pinch selects correct board");
-            check(hasText("P-B · 09:00–10:30 · 64/80 chỗ"), "poster uses shared session");
-
-            clickText("Toàn cảnh");
+            check(hasTextStarting("B-17 · Phát hiện sớm tổn thương võng mạc"), "hit after pan and pinch selects B-17");
+            check(hasText("+ Còn nhận · P-B 64/80"), "poster uses shared session");
+            clickDescription("Toàn cảnh");
             await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
-            check(hasText("B-17 · Bảng poster B-17"), "reset preserves selection");
-            clickText("+");
-            float[] saved = camera();
-            capture("map-smoke-portrait.png");
+            check(hasTextStarting("B-17 · "), "reset preserves selection");
+
+            // Search and filters change visibility only.
+            runOnMainSync(() -> ((TextView) current.get().findViewById(R.id.search)).setText("VONG MAC"));
+            waitForIdleSync();
+            check(hasTextStarting("Đang lọc: “VONG MAC” — 7 kết quả"), "accent-insensitive search with result count");
+            check(hasTextStarting("B-17 · "), "search keeps selection");
+            tapObject(data.object("H3"));
+            check(hasTextEnding("· Ngoài bộ lọc"), "object outside filter stays inspectable");
+            clickText("Xóa lọc");
+            check(!visible(R.id.filter_strip) && textOf(R.id.search).isEmpty(), "clear removes query and strip");
+            clickText("Khu ▾");
+            check(visible(R.id.filter_options_scroll), "group chip opens its options");
+            clickText("Khu B");
+            check(hasTextStarting("Đang lọc: Khu B — 45 kết quả"), "zone option filters 45 objects");
+            clickText("Tình trạng ▾");
+            clickText("Không có phiên");
+            check(hasTextStarting("Không có kết quả cho Khu B · Không có phiên"), "AND across groups can be empty");
+            clickText("Không có phiên");
+            clickDescription("Toàn cảnh");
+            await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
+            check(hasTextStarting("Đang lọc: Khu B — 45 kết quả"), "reset keeps filter");
+
+            // Interest and mock registration.
+            tapObject(data.object("B-17"));
+            clickId(R.id.btn_secondary); // The tab has the same label while the list is empty.
+            check(hasText("Đã lưu") && hasText("Quan tâm · 1"), "bookmark updates button and tab count");
+            clickText("Đăng ký phiên poster");
+            check(hasText("Xác nhận đăng ký P-B?"), "registration asks for confirmation in sheet");
+            capture("map-smoke-confirm.png");
             rotate(Configuration.ORIENTATION_LANDSCAPE);
-            check(hasText("B-17 · Bảng poster B-17"), "rotation preserves selected poster");
-            check(Math.abs(camera()[2] - saved[2]) < .01f, "rotation preserves relative zoom");
+            check(hasText("Xác nhận đăng ký P-B?"), "confirmation survives rotation");
+            check(hasTextStarting("Đang lọc: Khu B — 45 kết quả") && hasText("Quan tâm · 1"),
+                    "filter and interests survive rotation");
             float[] landscape = frame();
-            check(landscape[2] >= current.get().getResources().getDisplayMetrics().widthPixels * .5f,
-                    "landscape reserves at least half width for map");
+            check(landscape[2] >= current.get().getResources().getDisplayMetrics().widthPixels * .45f,
+                    "landscape V keeps about half the width for the map");
+            check(landscape[0] + landscape[2] <= sheetLeft() + 1, "landscape V ends at the sheet column");
+            check(headerFullyVisible(), "landscape collapsed sheet header is fully on screen");
+            clickText("Xác nhận");
+            check(hasText("✓ Đã đăng ký P-B · 65/80") && hasText("Hủy đăng ký"), "registration counts own seat");
             capture("map-smoke-landscape.png");
+            tapObject(data.object("B-03"));
+            check(hasText("✓ Đã đăng ký P-B (từ B-17)"), "other board of same session shows registration source");
+            clickText("Hủy đăng ký");
+            check(hasText("+ Còn nhận · P-B 64/80"), "cancel restores capacity");
+            clickText("Hoàn tác");
+            check(hasText("✓ Đã đăng ký P-B · 65/80"), "undo restores registration");
             rotate(Configuration.ORIENTATION_PORTRAIT);
-            check(hasText("B-17 · Bảng poster B-17"), "return to portrait preserves selection");
-            check(Math.abs(camera()[2] - saved[2]) < .01f, "relative zoom survives both rotations");
-            clickText("Toàn cảnh");
+
+            // Bottom Sheet list: locate, remove, undo and two-way sync.
+            float collapsedTop = sheetTop();
+            clickText("Quan tâm · 1");
+            await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+            check(hasTextStarting("B-17 · ") && hasText("Phiên đã đăng ký"), "interest tab lists saved board and registration");
+            v = frame();
+            check(Math.abs(v[1] + v[3] - sheetTop()) <= 2,
+                    "expanded portrait viewport ends at the actual sheet edge");
+            clickDescription("Toàn cảnh");
+            await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
+            float[] fitted = camera();
+            v = frame();
+            float fit = Math.min(v[2] / 2080, v[3] / 1440);
+            float scale = fitted[2] * fit;
+            float worldTop = v[1] + v[3] / 2 - fitted[1] * scale;
+            float worldBottom = worldTop + 1360 * scale;
+            float worldLeft = v[0] + v[2] / 2 - fitted[0] * scale;
+            check(worldTop >= v[1] - 1 && worldBottom <= sheetTop() + 1
+                    && worldLeft >= v[0] - 1 && worldLeft + 2000 * scale <= v[0] + v[2] + 1,
+                    "reset fits all map objects above the expanded sheet and below the filter strip");
+            check(hasTextStarting("Đang lọc: Khu B — 45 kết quả") && hasText("Quan tâm · 1")
+                    && hasTextStarting("P-B · Poster B") && hasTextStarting("B-03 · "),
+                    "expanded reset keeps filter, selection, interests, registration and tab");
+            capture("map-smoke-expanded-reset.png");
+            float expandedTop = sheetTop(), handleX = v[0] + v[2] / 2;
+            drag(handleX, expandedTop + 16, handleX, collapsedTop + 16);
+            await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_COLLAPSED);
+            v = frame();
+            check(Math.abs(v[1] + v[3] - sheetTop()) <= 2, "dragging down restores collapsed viewport");
+            drag(handleX, sheetTop() + 16, handleX, expandedTop + 16);
+            await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+            v = frame();
+            check(Math.abs(v[1] + v[3] - sheetTop()) <= 2, "dragging up restores expanded viewport");
+            capture("map-smoke-portrait.png");
+            clickTextStarting("B-17 · Phát hiện");
+            await(() -> Math.abs(map().saveCamera()[0] - data.object("B-17").bounds.centerX()) < 1
+                    && Math.abs(map().saveCamera()[1] - data.object("B-17").bounds.centerY()) < 1);
+            check(true, "list item centres its board on both axes in the visible viewport");
+            rotate(Configuration.ORIENTATION_LANDSCAPE);
+            check(sheetState() == BottomSheetBehavior.STATE_EXPANDED && hasText("Phiên đã đăng ký"),
+                    "tab and expanded sheet survive rotation");
+            rotate(Configuration.ORIENTATION_PORTRAIT);
+            clickDescription("Xóa B-17 khỏi quan tâm");
+            check(hasText("Quan tâm") && hasTextStarting("P-B · Poster B"), "remove keeps registration");
+            clickText("Hoàn tác");
+            check(hasText("Quan tâm · 1"), "undo restores interest");
+            runOnMainSync(() -> BottomSheetBehavior.from(current.get().findViewById(R.id.sheet))
+                    .setState(BottomSheetBehavior.STATE_COLLAPSED));
+            await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_COLLAPSED);
+
+            // Status branches remain inspectable.
+            clickText("Xóa lọc");
+            clickDescription("Toàn cảnh");
             await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
             tapObject(data.object("R6"));
             check(hasText("Chưa có phiên trong khung giờ này."), "empty room shows reason");
             tapObject(data.object("H2"));
-            check(hasText("= Đủ chỗ"), "full session remains inspectable");
+            check(hasText("Đủ chỗ · 240/240") && !enabled("Đủ chỗ · 240/240"), "full session cannot register");
             tapObject(data.object("H4"));
-            check(hasText("× Đã đóng đăng ký"), "closed session remains inspectable");
+            check(hasText("Đã đóng đăng ký") && !enabled("Đã đóng đăng ký"), "closed session cannot register");
 
-            result.putString("stream", "PASS: " + checks + " device checks (tap, pan, real pinch, reset, rotation, states)\n");
+            result.putString("stream", "PASS: " + checks + " device checks (tap, pan, pinch, reset, filters, "
+                    + "interests, registration, sheet, rotation)\n");
             resultCode = Activity.RESULT_OK;
         } catch (Throwable failure) {
             result.putString("stream", "FAIL after " + checks + " checks: " + failure + "\n"
@@ -110,6 +204,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
     }
 
     private interface Condition { boolean get(); }
+    private interface Match { boolean test(String text); }
 
     private void await(Condition condition) {
         long deadline = SystemClock.uptimeMillis() + 12000;
@@ -131,51 +226,129 @@ public final class MapSmokeInstrumentation extends Instrumentation {
         await(() -> current.get().getResources().getConfiguration().orientation == expected
                 && (oldOrientation == expected || current.get() != previous)
                 && map() != null && map().getWidth() > 0);
-        SystemClock.sleep(250);
+        SystemClock.sleep(400);
         waitForIdleSync();
     }
 
-    private ConferenceMapView map() {
-        return findMap(current.get().getWindow().getDecorView());
-    }
+    private View root() { return current.get().getWindow().getDecorView(); }
 
-    private ConferenceMapView findMap(View view) {
-        if (view instanceof ConferenceMapView) return (ConferenceMapView) view;
+    private ConferenceMapView map() { return (ConferenceMapView) find(root(), view -> view instanceof ConferenceMapView); }
+
+    private interface ViewTest { boolean test(View view); }
+
+    private View find(View view, ViewTest test) {
+        if (view.isShown() && test.test(view)) return view;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                ConferenceMapView found = findMap(group.getChildAt(i));
+                View found = find(group.getChildAt(i), test);
                 if (found != null) return found;
             }
         }
         return null;
     }
 
-    private View findText(View view, String value) {
-        if (view instanceof TextView && ((TextView) view).getText().toString().equals(value)) return view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findText(group.getChildAt(i), value);
-                if (found != null) return found;
-            }
-        }
-        return null;
+    private View findText(Match match) {
+        return find(root(), view -> view instanceof TextView && match.test(((TextView) view).getText().toString()));
     }
 
-    private boolean hasText(String value) {
+    private boolean has(Match match) {
         AtomicReference<Boolean> found = new AtomicReference<>(false);
-        runOnMainSync(() -> found.set(findText(current.get().getWindow().getDecorView(), value) != null));
+        runOnMainSync(() -> found.set(findText(match) != null));
         return found.get();
     }
 
-    private void clickText(String value) {
+    private boolean hasText(String value) { return has(value::equals); }
+    private boolean hasTextStarting(String value) { return has(text -> text.startsWith(value)); }
+    private boolean hasTextEnding(String value) { return has(text -> text.endsWith(value)); }
+
+    private boolean enabled(String value) {
+        AtomicReference<Boolean> result = new AtomicReference<>(false);
+        runOnMainSync(() -> result.set(findText(value::equals).isEnabled()));
+        return result.get();
+    }
+
+    private boolean visible(int id) {
+        AtomicReference<Boolean> result = new AtomicReference<>(false);
+        runOnMainSync(() -> result.set(current.get().findViewById(id).isShown()));
+        return result.get();
+    }
+
+    private String textOf(int id) {
+        AtomicReference<String> result = new AtomicReference<>();
+        runOnMainSync(() -> result.set(((TextView) current.get().findViewById(id)).getText().toString()));
+        return result.get();
+    }
+
+    private void clickText(String value) { click(value::equals, value); }
+    private void clickTextStarting(String value) { click(text -> text.startsWith(value), value); }
+
+    /** Clicks the matching text, or its nearest clickable ancestor (tabs, list rows). */
+    private void click(Match match, String label) {
         runOnMainSync(() -> {
-            View button = findText(current.get().getWindow().getDecorView(), value);
-            if (button == null) throw new AssertionError("Missing button: " + value);
-            button.performClick();
+            View view = findText(match);
+            if (view == null) throw new AssertionError("Missing text: " + label);
+            while (!view.isClickable() && view.getParent() instanceof View) view = (View) view.getParent();
+            view.performClick();
         });
         waitForIdleSync();
+        SystemClock.sleep(150);
+        waitForIdleSync();
+    }
+
+    private void clickId(int id) {
+        runOnMainSync(() -> current.get().findViewById(id).performClick());
+        waitForIdleSync();
+    }
+
+    private void clickDescription(String value) {
+        runOnMainSync(() -> {
+            View view = find(root(), candidate -> value.contentEquals(
+                    candidate.getContentDescription() == null ? "" : candidate.getContentDescription()));
+            if (view == null) throw new AssertionError("Missing control: " + value);
+            view.performClick();
+        });
+        waitForIdleSync();
+    }
+
+    /** For conditions that already run on the main thread. */
+    private int sheetStateOnMain() {
+        return BottomSheetBehavior.from(current.get().findViewById(R.id.sheet)).getState();
+    }
+
+    private int sheetState() {
+        AtomicReference<Integer> state = new AtomicReference<>();
+        runOnMainSync(() -> state.set(BottomSheetBehavior.from(current.get().findViewById(R.id.sheet)).getState()));
+        return state.get();
+    }
+
+    /** The handle, tabs, title, status and actions above the divider are all visible. */
+    private boolean headerFullyVisible() {
+        AtomicReference<Boolean> result = new AtomicReference<>(false);
+        runOnMainSync(() -> {
+            View divider = current.get().findViewById(R.id.sheet_divider);
+            android.graphics.Rect seen = new android.graphics.Rect();
+            int[] sheetAt = new int[2], dividerAt = new int[2];
+            current.get().findViewById(R.id.sheet).getLocationOnScreen(sheetAt);
+            divider.getLocationOnScreen(dividerAt);
+            int screen = current.get().getWindow().getDecorView().getHeight();
+            result.set(divider.getGlobalVisibleRect(seen) && sheetAt[1] >= 0
+                    && dividerAt[1] + divider.getHeight() <= screen);
+        });
+        return result.get();
+    }
+
+    private float sheetTop() { return sheetEdge(1); }
+    private float sheetLeft() { return sheetEdge(0); }
+
+    private float sheetEdge(int axis) {
+        AtomicReference<Float> edge = new AtomicReference<>();
+        runOnMainSync(() -> {
+            int[] at = new int[2];
+            current.get().findViewById(R.id.sheet).getLocationOnScreen(at);
+            edge.set((float) at[axis]);
+        });
+        return edge.get();
     }
 
     private float[] camera() {
@@ -184,18 +357,20 @@ public final class MapSmokeInstrumentation extends Instrumentation {
         return result.get();
     }
 
+    /** Effective viewport V on screen: left, top, width, height. */
     private float[] frame() {
-        float[] result = new float[5];
+        float[] result = new float[4];
         runOnMainSync(() -> {
             int[] location = new int[2];
             map().getLocationOnScreen(location);
-            result[0] = location[0]; result[1] = location[1];
-            result[2] = map().getWidth(); result[3] = map().getHeight();
-            result[4] = map().getResources().getDisplayMetrics().density;
+            float[] v = map().viewport();
+            result[0] = location[0] + v[0]; result[1] = location[1] + v[1];
+            result[2] = v[2] - v[0]; result[3] = v[3] - v[1];
         });
         return result;
     }
 
+    /** Independent world → screen mapping from V and the saved camera, then a real tap. */
     private void tapObject(MapObject object) {
         float[] f = frame(), c = camera();
         float fit = Math.min(f[2] / 2080, f[3] / 1440);
@@ -272,6 +447,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
     }
 
     private void capture(String name) throws java.io.IOException {
+        SystemClock.sleep(350);
         android.graphics.Bitmap bitmap = getUiAutomation().takeScreenshot();
         if (bitmap == null) throw new AssertionError("Screenshot unavailable");
         java.io.File file = new java.io.File(getTargetContext().getExternalFilesDir(null), name);

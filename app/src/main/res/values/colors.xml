@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#10293B</color>
+    <color name="muted">#5B6B78</color>
+    <color name="floor">#FFFFFF</color>
+    <color name="corridor">#E7ECEF</color>
+    <color name="divider">#E3E8EC</color>
+    <color name="brand">#0F8F84</color>
+    <color name="brand_soft">#E6F4F2</color>
+    <color name="open">#14A38B</color>
+    <color name="full">#C67E12</color>
+    <color name="closed">#75838F</color>
+    <color name="interest">#5B5BD6</color>
+    <color name="warning_ink">#8A5208</color>
+</resources>

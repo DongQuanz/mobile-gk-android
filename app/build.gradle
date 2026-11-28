@@ -8,6 +8,7 @@ def compileMapCoreChecks = tasks.register('compileMapCoreChecks', JavaCompile) {
         include 'vn/edu/mobile/spatialmap/model/**/*.java'
         include 'vn/edu/mobile/spatialmap/map/MapCamera.java'
         include 'vn/edu/mobile/spatialmap/map/HitTester.java'
+        include 'vn/edu/mobile/spatialmap/state/**/*.java'
     }
     source fileTree('src/test/java') { include '**/CoreChecks.java' }
     classpath = files()
@@ -42,4 +43,12 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.13.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.9.4'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.4'
+    implementation 'androidx.lifecycle:lifecycle-livedata:2.9.4'
 }

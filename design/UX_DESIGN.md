@@ -2,7 +2,7 @@
 
 Phiên bản 0.1, ngày 27/11/2026. Trạng thái: **đề xuất, chờ sinh viên duyệt**. Chưa có mã giao diện tương ứng.
 
-Tài liệu đặc tả bố cục sơ đồ, bản phác thảo màn hình dọc/ngang và luồng từ khám phá đến đăng ký. Bản vẽ trực quan nằm ở [ux-sketch.html](ux-sketch.html) (mở bằng trình duyệt); số liệu trong bản vẽ được sinh từ cùng bảng tọa độ ở mục 2. Mô hình dữ liệu và phạm vi dự án được tóm tắt trong [README](../README.md). Đây là bản lưu thiết kế sản phẩm; các quyết định Q1–Q5 vẫn chờ sinh viên duyệt.
+Tài liệu đặc tả bố cục sơ đồ, bản phác thảo màn hình dọc/ngang và luồng từ khám phá đến đăng ký. Bản vẽ trực quan nằm ở [ux-sketch.html](ux-sketch.html) (mở bằng trình duyệt); số liệu trong bản vẽ được sinh từ cùng bảng tọa độ ở mục 2. Mô hình dữ liệu và phạm vi dự án được tóm tắt trong [README](../README.md). Đây là bản lưu thiết kế sản phẩm; sinh viên đã duyệt các quyết định Q1–Q5 ngày 28/11/2026 (mục 12).
 
 ## 1. Nguyên tắc thiết kế
 
@@ -120,7 +120,7 @@ Kích thước tham chiếu: 360 × 780 dp (không tính thanh trạng thái).
 └──────────────────────────────┘
 ```
 
-- **Vùng nhìn hiệu dụng** `V` là phần giữa thanh công cụ và mép trên Bottom Sheet ở trạng thái thu gọn. Fit, Reset View và định vị đều căn theo `V`.
+- **Vùng nhìn hiệu dụng** `V` là phần giữa thanh công cụ (hoặc dải kết quả lọc khi hiện) và mép trên Bottom Sheet ở vị trí hiện tại, kể cả khi kéo và mở rộng. Fit, Reset View và định vị đều căn theo `V`.
 - **Bottom Sheet** có hai nấc: thu gọn 136 dp và mở rộng cao `min(60% màn hình, màn hình − thanh công cụ − 160 dp)`, khoảng 440 dp với màn tham chiếu. Không có trạng thái ẩn. Phương án ba nấc với nấc mở rộng 70% đã bị loại vì chỉ còn khoảng 56 dp bản đồ.
 - **Nút nổi** xếp dọc ở mép phải vùng nhìn, cách Bottom Sheet 12 dp: chú thích, Reset View, phóng to, thu nhỏ. Nút +/− giúp người dùng không pinch được và hỗ trợ kiểm thử trên giả lập.
 - Khi sheet mở rộng, nút +/− và chú thích rút gọn tạm ẩn; nút Reset View và nút chú thích vẫn bám theo mép trên sheet.
@@ -261,9 +261,11 @@ Chữ dùng font hệ thống Roboto: nhãn khu 14 sp đậm, tên địa điể
 | Bottom Sheet thu gọn/mở rộng, cuộn, định vị/xóa, đồng bộ hai chiều | Mục 6. |
 | Giữ trạng thái khi xoay, dọc/ngang | Mục 4 và 9. |
 
-## 12. Quyết định cần sinh viên duyệt
+## 12. Quyết định đã duyệt
 
-| # | Vấn đề | Đề xuất | Phương án khác |
+Ngày 28/11/2026, sinh viên chọn phương án đề xuất cho cả năm quyết định. Mã triển khai theo các lựa chọn này; những điểm lệch so với bản phác thảo (chiều cao nấc thu gọn đo theo phần đầu sheet, dải lọc được trừ khỏi vùng nhìn `V`) được ghi trong README dự án.
+
+| # | Vấn đề | Phương án đã chọn | Phương án không chọn |
 | --- | --- | --- | --- |
 | Q1 | Thư viện Bottom Sheet và ViewModel. Dự án hiện chưa có AndroidX/Material. | Thêm `com.google.android.material:material` và `androidx.lifecycle` để dùng `BottomSheetBehavior`, `ViewModel`, `SavedStateHandle`. | Tự viết sheet bằng View và lưu trạng thái qua `onSaveInstanceState`; ít phụ thuộc nhưng tốn công và dễ lỗi khi kéo. |
 | Q2 | Bottom Sheet khi xoay ngang. | Neo góc dưới phải, rộng 360 dp, bản đồ bên trái luôn tương tác. | Giữ sheet toàn chiều rộng như màn dọc; đơn giản hơn nhưng khi mở rộng gần như che hết bản đồ. |

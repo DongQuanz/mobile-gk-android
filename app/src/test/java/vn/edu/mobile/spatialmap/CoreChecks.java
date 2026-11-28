@@ -11,6 +11,8 @@ import vn.edu.mobile.spatialmap.model.MapObject;
 import vn.edu.mobile.spatialmap.model.PosterPresentation;
 import vn.edu.mobile.spatialmap.model.PosterZone;
 import vn.edu.mobile.spatialmap.model.Session;
+import vn.edu.mobile.spatialmap.state.ConferenceState;
+import vn.edu.mobile.spatialmap.state.MapFilter;
 
 /** JVM checks, runnable without Android, JUnit, or the Java -ea flag. */
 public final class CoreChecks {
@@ -26,6 +28,9 @@ public final class CoreChecks {
         zoomFocusAndLimits();
         resize();
         hitTesting(data);
+        viewportInsets();
+        searchAndFilter();
+        interestsAndRegistration();
         System.out.println("PASS: " + groups + " groups, " + checks + " checks");
     }
 
@@ -254,6 +259,141 @@ public final class CoreChecks {
         check(hit(data, camera.worldX(screenX), camera.worldY(screenY), camera.scale()) == board,
                 "same board selected after camera transforms");
         passed("exact hits, borders, gaps, tolerance and transformed coordinates");
+    }
+
+    private static void viewportInsets() {
+        MapCamera camera = new MapCamera();
+        camera.setGeometry(360, 600, 0, 0, 0, 160);
+        near(camera.viewportHeight(), 440, "bottom inset shrinks V");
+        near(camera.fitScale(), Math.min(360 / 2080f, 440 / 1440f), "fit uses V, not the whole view");
+        check(camera.screenY(0) >= 0 && camera.screenY(1360) <= 440 + .01f, "fit keeps world above the sheet");
+        camera.setCenter(1000, 680, camera.fitScale() * 3);
+        near(camera.worldY(camera.viewportCenterY()), 680, "centre is placed at the centre of V");
+        float relative = camera.scale() / camera.fitScale();
+        camera.setGeometry(780, 312, 0, 0, 360, 0);
+        near(camera.worldX(camera.viewportCenterX()), 1000, "orientation change keeps V centre X");
+        near(camera.worldY(camera.viewportCenterY()), 680, "orientation change keeps V centre Y");
+        near(camera.scale() / camera.fitScale(), relative, "orientation change keeps relative zoom");
+        camera.pan(-1e7f, 0);
+        check(camera.screenX(2000) >= camera.viewportWidth() - 48 - .01f, "right pan limit follows V, not the sheet");
+        camera.setGeometry(400, 400, 0, 0, 1000, 1000);
+        near(camera.viewportWidth(), 1, "invalid horizontal insets leave a nonempty viewport");
+        near(camera.viewportHeight(), 1, "invalid vertical insets leave a nonempty viewport");
+        camera.setGeometry(360, 600, 0, 48, 0, 380);
+        near(camera.viewportHeight(), 172, "expanded sheet can cover more than half the view");
+        camera.setCenter(1000, 680, camera.fitScale());
+        check(camera.screenY(0) >= 48 && camera.screenY(1360) <= 220,
+                "reset fits the whole map between filter strip and expanded sheet");
+        camera.setGeometry(360, 600, 1000, 1000, 1000, 1000);
+        near(camera.viewportWidth(), 1, "opposing horizontal insets cannot overlap");
+        near(camera.viewportHeight(), 1, "opposing vertical insets cannot overlap");
+        camera.setGeometry(360, 600, Float.NaN, -10, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY);
+        near(camera.viewportWidth(), 360, "nonfinite horizontal insets are ignored");
+        near(camera.viewportHeight(), 600, "negative and nonfinite vertical insets are ignored");
+        passed("effective viewport V for fit, centre, rotation and pan limits");
+    }
+
+    private static void searchAndFilter() {
+        ConferenceState state = new ConferenceState(ConferenceData.createDemo());
+        check(!state.filter().isActive() && state.matchCount() == 180, "no filter matches all objects");
+        state.setFilter(state.filter().withQuery("VONG MAC"));
+        // B-17 and the six boards whose rotating subject is the same retina topic (B-05, B-12, ...).
+        check(state.matches("B-17") && state.matches("B-05") && !state.matches("A-05")
+                && state.matchCount() == 7, "query ignores case and Vietnamese marks: " + state.matchCount());
+        state.setFilter(MapFilter.EMPTY.withQuery("  nguyễn   minh  "));
+        check(state.matches("H1") && state.matches("A-01"), "query matches chair and poster authors");
+        state.setFilter(MapFilter.EMPTY.withQuery("dang hai yen"));
+        check(state.matches("A-06") && !state.matches("H1"), "đ folds to d in queries");
+        state.setFilter(MapFilter.EMPTY.withQuery("zzz"));
+        check(state.matchCount() == 0 && state.filter().isActive(), "empty result keeps filter active");
+
+        MapFilter zones = MapFilter.EMPTY.toggle(MapFilter.Group.ZONE, "A").toggle(MapFilter.Group.ZONE, "B");
+        state.setFilter(zones);
+        check(state.matchCount() == 2 * (1 + 2 + 42), "options in one group are OR-ed");
+        state.setFilter(zones.toggle(MapFilter.Group.TYPE, MapObject.Type.POSTER_BOARD.name()));
+        check(state.matchCount() == 84 && !state.matches("H1"), "groups are AND-ed");
+        state.setFilter(state.filter().toggle(MapFilter.Group.ZONE, "A").toggle(MapFilter.Group.ZONE, "B"));
+        check(state.matchCount() == 168, "toggling twice removes an option");
+        state.setFilter(MapFilter.EMPTY.toggle(MapFilter.Group.STATUS, ConferenceState.Availability.NONE.name()));
+        check(state.matchCount() == 6 && state.matches("R6") && state.matches("D-42"), "status filter finds empty locations");
+        state.setFilter(MapFilter.EMPTY.toggle(MapFilter.Group.TOPIC, "Y sinh và sức khỏe"));
+        check(state.matches("H2") && state.matches("R2") && state.matches("B-01") && !state.matches("R6"),
+                "topic filter uses the session topic");
+
+        state.select("B-17");
+        state.toggleInterest("B-17");
+        state.setFilter(MapFilter.EMPTY.toggle(MapFilter.Group.ZONE, "C"));
+        check("B-17".equals(state.selectedId()) && state.isInterest("B-17"), "filter keeps selection and interests");
+        check(state.interestsOutsideFilter() == 1, "interest outside filter is counted");
+        state.setFilter(MapFilter.EMPTY.withInterestOnly(true));
+        check(state.matchCount() == 1 && state.matches("B-17"), "interest-only filter");
+        state.clearFilter();
+        check(!state.filter().isActive() && state.matchCount() == 180 && state.isInterest("B-17"),
+                "clearing the filter keeps interests");
+        passed("accent-insensitive search, OR/AND filters, empty result and preserved state");
+    }
+
+    private static void interestsAndRegistration() {
+        ConferenceState state = new ConferenceState(ConferenceData.createDemo());
+        check(state.openSessionCount() == 8, "8 sessions open initially");
+        state.toggleInterest("B-17");
+        state.toggleInterest("H1");
+        state.toggleInterest("R5");
+        check(state.interests().equals(List.of("B-17", "H1", "R5")), "interests keep insertion order");
+        check(!state.toggleInterest("H1") && state.interests().size() == 2, "toggle removes an interest");
+        state.toggleInterest("H1");
+        int index = state.removeInterest("B-17");
+        check(index == 0 && !state.isInterest("B-17"), "remove reports original index");
+        state.restoreInterest("B-17", index);
+        state.restoreInterest("B-17", index);
+        check(state.interests().equals(List.of("B-17", "R5", "H1")), "undo restores position without duplicates");
+        state.toggleInterest("missing");
+        check(state.interests().size() == 3, "unknown IDs are ignored");
+
+        state.select("B-17");
+        Session pb = state.data.session("P-B");
+        check(state.eligibility("P-B") == ConferenceState.Eligibility.AVAILABLE, "open poster session is eligible");
+        check(state.requestRegistration() && "P-B".equals(state.pendingSessionId()), "request opens confirmation");
+        state.select("B-17");
+        check("P-B".equals(state.pendingSessionId()), "re-selecting the same object keeps confirmation");
+        state.select("H1");
+        check(state.pendingSessionId() == null, "selecting another object cancels confirmation");
+        state.select("B-17");
+        state.requestRegistration();
+        check("P-B".equals(state.confirmRegistration()) && state.isRegistered("P-B"), "confirmation registers");
+        check(state.attendees(pb) == 65 && state.pendingSessionId() == null, "own seat is counted once");
+        state.select("B-03");
+        check(state.eligibility("P-B") == ConferenceState.Eligibility.REGISTERED
+                && "B-17".equals(state.registeredVia("P-B")), "another board of the session shows the same registration");
+        check(!state.requestRegistration() && state.registrations().size() == 1, "no second registration per session");
+        state.removeInterest("B-17");
+        check(state.isRegistered("P-B"), "removing an interest keeps the registration");
+
+        state.select("H2");
+        check(state.eligibility("S-H2") == ConferenceState.Eligibility.FULL && !state.requestRegistration(),
+                "full session cannot be requested");
+        state.select("H4");
+        check(state.eligibility("S-H4") == ConferenceState.Eligibility.CLOSED && !state.requestRegistration(),
+                "closed session cannot be requested");
+        state.select("R6");
+        check(state.eligibility(null) == ConferenceState.Eligibility.NO_SESSION && !state.requestRegistration(),
+                "empty room has no registration");
+
+        String via = state.unregister("P-B");
+        check("B-17".equals(via) && !state.isRegistered("P-B") && state.attendees(pb) == 64, "cancel restores capacity");
+        state.restoreRegistration("P-B", via);
+        check(state.isRegistered("P-B") && "B-17".equals(state.registeredVia("P-B")), "undo restores registration");
+
+        ConferenceState restored = new ConferenceState(ConferenceData.createDemo());
+        restored.restore("B-17", List.of("H1", "nope", "H1"), List.of("P-B", "X"), List.of("B-17", "Y"),
+                MapFilter.EMPTY.toggle(MapFilter.Group.ZONE, "B"), true, ConferenceState.Tab.INTERESTS,
+                "S-H2", MapFilter.Group.ZONE);
+        check(restored.interests().equals(List.of("H1")) && restored.registrations().size() == 1,
+                "restore drops unknown and duplicate IDs");
+        check(restored.pendingSessionId() == null, "restore drops a pending session that does not match selection");
+        check(restored.matchCount() == 45 && restored.sheetExpanded()
+                && restored.tab() == ConferenceState.Tab.INTERESTS, "restore keeps filter and sheet state");
+        passed("interest order/undo and mock registration rules");
     }
 
     private static MapObject hit(ConferenceData data, float x, float y, float scale) {
