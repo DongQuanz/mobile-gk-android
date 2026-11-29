@@ -1,6 +1,6 @@
 # Thiết kế trải nghiệm ExpoFlow
 
-Phiên bản 0.1, ngày 27/11/2026. Trạng thái: **đề xuất, chờ sinh viên duyệt**. Chưa có mã giao diện tương ứng.
+Thiết kế ban đầu ngày 27/11/2026; sinh viên đã duyệt Q1–Q5 ngày 28/11/2026. Các luồng chính và tab Kết quả đã được triển khai. Bản phác thảo giữ vai trò tham khảo thiết kế; bố cục, màu sắc và số đo triển khai hiện tại được mô tả trong [README tiếng Anh](../README.md#interaction-design) và [README tiếng Việt](../README.vi.md#thiết-kế-trải-nghiệm), kèm ảnh ứng dụng thực tế.
 
 Tài liệu đặc tả bố cục sơ đồ, bản phác thảo màn hình dọc/ngang và luồng từ khám phá đến đăng ký. Bản vẽ trực quan nằm ở [ux-sketch.html](ux-sketch.html) (mở bằng trình duyệt); số liệu trong bản vẽ được sinh từ cùng bảng tọa độ ở mục 2. Mô hình dữ liệu và phạm vi dự án được tóm tắt trong [README](../README.md). Đây là bản lưu thiết kế sản phẩm; sinh viên đã duyệt các quyết định Q1–Q5 ngày 28/11/2026 (mục 12).
 
@@ -267,8 +267,8 @@ Ngày 28/11/2026, sinh viên chọn phương án đề xuất cho cả năm quy�
 
 | # | Vấn đề | Phương án đã chọn | Phương án không chọn |
 | --- | --- | --- | --- |
-| Q1 | Thư viện Bottom Sheet và ViewModel. Dự án hiện chưa có AndroidX/Material. | Thêm `com.google.android.material:material` và `androidx.lifecycle` để dùng `BottomSheetBehavior`, `ViewModel`, `SavedStateHandle`. | Tự viết sheet bằng View và lưu trạng thái qua `onSaveInstanceState`; ít phụ thuộc nhưng tốn công và dễ lỗi khi kéo. |
+| Q1 | Thư viện Bottom Sheet và ViewModel; tại thời điểm thiết kế chưa có AndroidX/Material. | Đã thêm `com.google.android.material:material` và `androidx.lifecycle` để dùng `BottomSheetBehavior`, `ViewModel`, `SavedStateHandle`. | Tự viết sheet bằng View và lưu trạng thái qua `onSaveInstanceState`; ít phụ thuộc nhưng tốn công và dễ lỗi khi kéo. |
 | Q2 | Bottom Sheet khi xoay ngang. | Neo góc dưới phải, rộng 360 dp, bản đồ bên trái luôn tương tác. | Giữ sheet toàn chiều rộng như màn dọc; đơn giản hơn nhưng khi mở rộng gần như che hết bản đồ. |
 | Q3 | Chạm bảng poster ở mức toàn cảnh (bảng chỉ khoảng 9 × 4 dp). | Chạm trúng bảng thì chọn; chạm nền khu thì zoom vào khu. | Luôn chọn bảng gần nhất; dễ chọn nhầm ở tỷ lệ nhỏ. |
 | Q4 | Xác nhận đăng ký. | Thẻ xác nhận ngay trong Bottom Sheet, giữ được khi xoay. | Hộp thoại `DialogFragment`; quen thuộc nhưng che bản đồ và cần xử lý vòng đời riêng. |
-| Q5 | Tab Kết quả khi lọc. | Làm ở ưu tiên thấp, sau khi phần bắt buộc ổn định. | Chỉ dùng dải lọc và làm mờ trên Canvas. |
+| Q5 | Tab Kết quả khi lọc. | Đã triển khai ngày 29/11/2026 sau phần bắt buộc; danh sách khớp Canvas, chọn để định vị, trạng thái rỗng có xóa lọc. | Chỉ dùng dải lọc và làm mờ trên Canvas. |

@@ -1,0 +1,15 @@
+Date: 2026-11-29 (UTC+7)
+Base: GitHub clone at 02f93731cc561e783a438ce35bb6bd424c21381f
+Final snapshot: base plus seven local Android source changes; not a new commit.
+All seven source file hashes match the tested project.
+Environment: Windows, JDK 21, Android SDK Platform 36 / Build Tools 36.0.0.
+No local.properties before or after the build. No project scripts copied into clone.
+Command (clone's own Gradle Wrapper):
+gradlew.bat clean checkMapCore assembleDebug assembleDebugAndroidTest lintDebug --no-build-cache --max-workers=1 --no-daemon "-Dorg.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8"
+PASS: 11 groups, 19041 checks
+BUILD SUCCESSFUL in 4m 36s
+75 actionable tasks: 75 executed
+Lint: 0 errors, 12 warnings
+Limits: shared Gradle distribution/dependency cache; no fresh-machine dependency download test.
+The original clone APK passed 62 API 36 checks. Final snapshot APK not separately installed;
+its source matches the project that passed 62 full and 29 edge checks on API 26.

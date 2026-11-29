@@ -1,0 +1,5 @@
+FrameMetrics, 180 objects, real one-finger input
+map-bench-overview-1: n=300 elapsed=35881ms dropped_callbacks=0 total_p50=334.00ms total_p90=467.31ms draw_p50=2.11ms draw_p90=3.31ms issue_p50=16.55ms swap_p50=90.20ms
+map-bench-zoom-1: n=300 elapsed=32736ms dropped_callbacks=0 total_p50=312.84ms total_p90=386.06ms draw_p50=3.36ms draw_p90=6.29ms issue_p50=7.47ms swap_p50=95.10ms
+map-bench-overview-2: n=301 elapsed=33360ms dropped_callbacks=0 total_p50=310.39ms total_p90=402.81ms draw_p50=1.76ms draw_p90=3.13ms issue_p50=15.14ms swap_p50=87.45ms
+map-bench-zoom-2: n=301 elapsed=43843ms dropped_callbacks=0 total_p50=385.60ms total_p90=602.01ms draw_p50=3.81ms draw_p90=6.79ms issue_p50=9.13ms swap_p50=114.59ms

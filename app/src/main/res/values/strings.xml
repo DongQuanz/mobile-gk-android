@@ -52,7 +52,7 @@
     <string name="suffix_outside">%1$s · Ngoài bộ lọc</string>
     <string name="btn_interest_add">Quan tâm</string>
     <string name="btn_interest_saved">Đã lưu</string>
-    <string name="btn_register">Đăng ký phiên</string>
+    <string name="btn_register">Đăng ký</string>
     <string name="btn_register_poster">Đăng ký phiên poster</string>
     <string name="btn_full">Đủ chỗ · %1$d/%2$d</string>
     <string name="btn_closed">Đã đóng đăng ký</string>

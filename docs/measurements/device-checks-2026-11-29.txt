@@ -1,0 +1,14 @@
+﻿Date: 2026-11-29 (UTC+7)
+API 36 x86_64, 1080x2400, density 280, SwiftShader
+full, font_scale=1.0:
+PASS: 62 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=full)
+edge, font_scale=1.3:
+PASS: 29 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=edge)
+font, font_scale=2.0:
+PASS: 18 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=font)
+
+API 26 Google APIs x86_64, 1080x1920, density 280, SwiftShader
+full, font_scale=1.0 (after IME configuration fix):
+PASS: 62 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=full)
+edge, font_scale=1.0 (fresh process after an interrupted attempt):
+PASS: 29 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=edge)

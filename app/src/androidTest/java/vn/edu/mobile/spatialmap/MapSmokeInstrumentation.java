@@ -15,19 +15,26 @@ import android.widget.TextView;
 import java.util.concurrent.atomic.AtomicReference;
 
 import androidx.core.widget.NestedScrollView;
+import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 
 import vn.edu.mobile.spatialmap.map.ConferenceMapView;
 import vn.edu.mobile.spatialmap.model.ConferenceData;
 import vn.edu.mobile.spatialmap.model.MapObject;
+import vn.edu.mobile.spatialmap.state.MapFilter;
 
 /** Device smoke checks using real MotionEvents, without an external test framework. */
 public final class MapSmokeInstrumentation extends Instrumentation {
     private final AtomicReference<Activity> current = new AtomicReference<>();
     private int checks;
+    private String suite = "full";
 
-    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        if (arguments != null) suite = arguments.getString("suite", "full");
+        start();
+    }
 
     @Override public void onStart() {
         Bundle result = new Bundle();
@@ -52,6 +59,17 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             rotate(Configuration.ORIENTATION_PORTRAIT);
             await(() -> map() != null && map().getWidth() > 0 && map().viewport()[3] < map().getHeight());
             ConferenceData data = ConferenceData.createDemo();
+
+            if ("perf".equals(suite)) {
+                result.putString("stream", MapPerformanceChecks.run(this, current.get()));
+                resultCode = Activity.RESULT_OK;
+            } else if ("edge".equals(suite)) {
+                runEdgeChecks(data);
+            } else if ("font".equals(suite)) {
+                runLongListChecks(data);
+            } else if ("demo".equals(suite)) {
+                runDemo(data);
+            } else {
 
             // Selection, pinch, pan and hit-testing in the effective viewport V.
             check(hasText("Khám phá hội nghị"), "initial empty selection");
@@ -108,7 +126,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             tapObject(data.object("B-17"));
             clickId(R.id.btn_secondary); // The tab has the same label while the list is empty.
             check(hasText("Đã lưu") && hasText("Quan tâm · 1"), "bookmark updates button and tab count");
-            clickText("Đăng ký phiên poster");
+            clickDescription("Đăng ký phiên poster");
             check(hasText("Xác nhận đăng ký P-B?"), "registration asks for confirmation in sheet");
             capture("map-smoke-confirm.png");
             rotate(Configuration.ORIENTATION_LANDSCAPE);
@@ -253,17 +271,331 @@ public final class MapSmokeInstrumentation extends Instrumentation {
                     "clearing results restores details and preserves all user data");
             rotate(Configuration.ORIENTATION_PORTRAIT);
 
-            result.putString("stream", "PASS: " + checks + " device checks (tap, pan, pinch, reset, filters, "
-                    + "interests, registration, sheet, results, scrolling, rotation)\n");
+            }
+            if (!"perf".equals(suite)) result.putString("stream", "PASS: " + checks
+                    + " device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, "
+                    + "results, scrolling, rotation; suite=" + suite + ")\n");
             resultCode = Activity.RESULT_OK;
         } catch (Throwable failure) {
             result.putString("stream", "FAIL after " + checks + " checks: " + failure + "\n"
                     + android.util.Log.getStackTraceString(failure));
+            try {
+                capture("map-smoke-failure.png");
+            } catch (Throwable screenshotFailure) {
+                result.putString("stream", result.getString("stream")
+                        + "Failure screenshot unavailable: " + screenshotFailure + "\n");
+            }
         } finally {
             if (application != null) application.unregisterActivityLifecycleCallbacks(callbacks);
             getUiAutomation().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
         }
         finish(resultCode, result);
+    }
+
+    /** Separate suites keep the original smoke sequence usable on the minimum API as well. */
+    private MapViewModel model() {
+        return new ViewModelProvider((MainActivity) current.get()).get(MapViewModel.class);
+    }
+
+    private void runEdgeChecks(ConferenceData data) throws java.io.IOException {
+        rotate(Configuration.ORIENTATION_LANDSCAPE);
+        clickDescription("Toàn cảnh");
+        await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
+        runOnMainSync(() -> map().zoomBy(3));
+        waitForIdleSync();
+        SystemClock.sleep(450);
+        float[] f = frame();
+        float x = f[0] + f[2] * .70f, y = f[1] + f[3] * .15f;
+        float minSpan = android.os.Build.VERSION.SDK_INT >= 29
+                ? android.view.ViewConfiguration.get(getTargetContext()).getScaledMinimumScalingSpan()
+                : Math.min(f[2], f[3]) * .4f;
+        float startSpread = Math.max(minSpan * .6f, f[2] * .16f);
+        float endSpread = Math.min(startSpread * 1.3f, f[2] * .28f);
+        check(endSpread > startSpread * 1.08f, "corner pinch has enough visible span on this device");
+        float[] before = camera(), world = worldAt(x, y);
+        long down = SystemClock.uptimeMillis();
+        pointer(down, down, MotionEvent.ACTION_DOWN, new float[]{x - startSpread}, new float[]{y});
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_POINTER_DOWN
+                | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new float[]{x - startSpread, x + startSpread}, new float[]{y, y});
+        for (int i = 1; i <= 20; i++) {
+            SystemClock.sleep(16);
+            float spread = startSpread + (endSpread - startSpread) * i / 20;
+            pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE,
+                    new float[]{x - spread, x + spread}, new float[]{y, y});
+        }
+        float[] pinched = camera(), afterWorld = worldAt(x, y);
+        check(pinched[2] > before[2] * 1.05f, "pinch near upper-right corner zooms in");
+        check(Math.abs(world[0] - afterWorld[0]) < 2 && Math.abs(world[1] - afterWorld[1]) < 2,
+                "corner pinch preserves its world focus away from constrained edges");
+        // Keep pointer 0 down: the first move at the same position must not jump.
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_POINTER_UP
+                | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new float[]{x - endSpread, x + endSpread}, new float[]{y, y});
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE,
+                new float[]{x - endSpread}, new float[]{y});
+        float[] noJump = camera();
+        check(Math.abs(noJump[0] - pinched[0]) < .5f && Math.abs(noJump[1] - pinched[1]) < .5f,
+                "lifting second finger keeps camera stable before the remaining finger moves");
+        float density = current.get().getResources().getDisplayMetrics().density;
+        float scalePixels = pinched[2] * Math.min(f[2] / 2080, f[3] / 1440);
+        float dx = 50 * density, dy = 12 * density;
+        for (int i = 1; i <= 12; i++) {
+            SystemClock.sleep(16);
+            pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE,
+                    new float[]{x - endSpread + dx * i / 12}, new float[]{y + dy * i / 12});
+        }
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP,
+                new float[]{x - endSpread + dx}, new float[]{y + dy});
+        waitForIdleSync();
+        float[] panned = camera();
+        check(Math.abs(panned[0] - (pinched[0] - dx / scalePixels)) < 2
+                        && Math.abs(panned[1] - (pinched[1] - dy / scalePixels)) < 2,
+                "remaining finger pans continuously after pinch in the same gesture");
+        check(hasText("Khám phá hội nghị"), "pinch-to-pan release never creates a tap selection");
+        capture("map-edge-corner-transition.png");
+
+        rotate(Configuration.ORIENTATION_PORTRAIT);
+        clickText("Quan tâm");
+        await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+        clickDescription("Toàn cảnh");
+        await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
+        f = frame();
+        check(f[3] >= 160 * density - 2, "expanded sheet leaves at least 160 dp interactive map");
+        float[] expandedFit = camera();
+        pinch();
+        check(camera()[2] > expandedFit[2] * 1.15f, "pinch still zooms while portrait sheet is expanded");
+        float[] beforeDrag = camera();
+        f = frame();
+        drag(f[0] + f[2] * .4f, f[1] + f[3] * .4f,
+                f[0] + f[2] * .4f, f[1] + f[3] * .65f);
+        check(Math.abs(camera()[1] - beforeDrag[1]) > 5,
+                "one-finger pan remains available above expanded sheet");
+        clickDescription("Toàn cảnh");
+        await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f);
+        tapObject(data.object("H1"));
+        check(hasText("H1 · Hội trường 1") && sheetState() == BottomSheetBehavior.STATE_EXPANDED,
+                "real Canvas tap updates details without collapsing expanded sheet");
+        tapObject(data.object("H1"));
+        check(hasText("Khám phá hội nghị"), "expanded-sheet Canvas tap can deselect again");
+        capture("map-edge-expanded-interaction.png");
+        runLongListChecks(data);
+    }
+
+    /** Exercise actual 180-row lists and visible row taps at the system's current font scale. */
+    private void runLongListChecks(ConferenceData data) throws java.io.IOException {
+        runOnMainSync(() -> {
+            MapViewModel vm = model();
+            vm.clearFilter();
+            vm.select(null);
+            for (MapObject.Type type : MapObject.Type.values()) vm.toggleOption(MapFilter.Group.TYPE, type.name());
+        });
+        waitForIdleSync();
+        clickText("Kết quả · 180");
+        await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+        check(resultRows() == 180 && selectedTab() == 2, "all three OR-ed object types produce exactly 180 results");
+        check(headerFullyVisible() && selectedTabFullyVisible(),
+                "180-result tab and sheet header are visible at current portrait font scale");
+        check(bodyHasRoom(), "expanded results leave enough height for a usable list row");
+        checkListScrollAndTap("D-42 · ", data.object("D-42"));
+        check(hasTextStarting("D-42 · ") && selectedTab() == 2, "last of 180 results is selectable and stays in results");
+        capture("map-font-results-portrait.png");
+        rotate(Configuration.ORIENTATION_LANDSCAPE);
+        check(resultRows() == 180 && selectedTab() == 2 && headerFullyVisible() && selectedTabFullyVisible(),
+                "180 results, selection and readable selected tab survive landscape rotation");
+        check(bodyHasRoom(), "landscape results leave a usable scrollable row at current font scale");
+        checkListScrollAndTap("B-17 · ", data.object("B-17"));
+        capture("map-font-results-landscape.png");
+        rotate(Configuration.ORIENTATION_PORTRAIT);
+        runOnMainSync(() -> {
+            MapViewModel vm = model();
+            vm.clearFilter();
+            // Populate through the same ViewModel command as the bookmark button. Rendering
+            // the interests tab starts only after setup, avoiding artificial 80x list rebuilds.
+            for (int i = 0; i < 80; i++) {
+                String id = data.objects.get(i).id;
+                if (!vm.current().isInterest(id)) vm.toggleInterest(id);
+            }
+        });
+        waitForIdleSync();
+        clickText("Quan tâm · 80");
+        await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+        check(resultRows() == 80 && headerFullyVisible(), "80 saved objects have unique rows in expanded interest list");
+        MapObject last = data.objects.get(79);
+        checkListScrollAndTap(last.code + " · ", last);
+        check(hasTextStarting(last.code + " · ") && selectedTab() == 1,
+                "late interest item locates on Canvas without leaving interest list");
+        capture("map-font-interests-portrait.png");
+        rotate(Configuration.ORIENTATION_LANDSCAPE);
+        check(resultRows() == 80 && selectedTab() == 1 && selectedTabFullyVisible() && headerFullyVisible(),
+                "long interest list, current tab and selection survive landscape rotation");
+        check(bodyHasRoom(), "landscape interest list keeps room for a row");
+        capture("map-font-interests-landscape.png");
+        for (String hall : new String[]{"H2", "H4"}) {
+            runOnMainSync(() -> model().select(hall));
+            awaitStableSheetGeometry();
+            AtomicReference<String> buttonIssue = new AtomicReference<>();
+            runOnMainSync(() -> buttonIssue.set(headerButtonTextIssue()));
+            check(headerFullyVisible() && buttonIssue.get() == null
+                            && viewHeight(R.id.sheet_body) >= 48 * current.get().getResources().getDisplayMetrics().density,
+                    "disabled " + hall + " action is fully readable with usable landscape details: " + buttonIssue.get());
+        }
+        capture("map-font-disabled-actions-landscape.png");
+        rotate(Configuration.ORIENTATION_PORTRAIT);
+    }
+
+    private boolean bodyHasRoom() {
+        AtomicReference<Boolean> result = new AtomicReference<>(false);
+        runOnMainSync(() -> {
+            ViewGroup content = current.get().findViewById(R.id.sheet_body_content);
+            View row = null;
+            for (int i = 0; i < content.getChildCount(); i++) {
+                if (content.getChildAt(i).isClickable()) { row = content.getChildAt(i); break; }
+            }
+            result.set(row != null && current.get().findViewById(R.id.sheet_body).getHeight() >= row.getHeight());
+        });
+        return result.get();
+    }
+
+    private void checkListScrollAndTap(String prefix, MapObject object) {
+        runOnMainSync(() -> ((NestedScrollView) current.get().findViewById(R.id.sheet_body)).scrollTo(0, 0));
+        waitForIdleSync();
+        float left = viewEdge(R.id.sheet, 0), top = viewEdge(R.id.sheet_body, 1);
+        float bottom = viewEdge(R.id.sheet, 1) + viewHeight(R.id.sheet) - 24;
+        float x = left + current.get().findViewById(R.id.sheet).getWidth() * .4f;
+        int beforeDrag = scrollY();
+        drag(x, bottom - 12, x, top + 12);
+        check(scrollY() > beforeDrag, "long list scrolls in response to a real finger drag");
+        runOnMainSync(() -> {
+            View row = resultRow(prefix);
+            ((NestedScrollView) current.get().findViewById(R.id.sheet_body)).scrollTo(0, row.getTop());
+        });
+        waitForIdleSync();
+        AtomicReference<float[]> point = new AtomicReference<>();
+        runOnMainSync(() -> {
+            android.graphics.Rect seen = new android.graphics.Rect();
+            View row = resultRow(prefix);
+            if (!row.getGlobalVisibleRect(seen) || seen.height() < row.getHeight()) {
+                throw new AssertionError("List target is not fully visible: " + prefix);
+            }
+            // Avoid the trailing remove icon in the interest tab.
+            point.set(new float[]{seen.left + seen.width() * .35f, seen.exactCenterY()});
+        });
+        int oldScroll = scrollY();
+        tap(point.get()[0], point.get()[1]);
+        // Near the outer map edges the camera is correctly constrained, so an item
+        // need only be visible, rather than exactly at the viewport centre.
+        await(() -> {
+            float[] v = map().viewport(), c = map().saveCamera();
+            float width = v[2] - v[0], height = v[3] - v[1];
+            float scale = c[2] * Math.min(width / 2080, height / 1440);
+            float px = v[0] + width / 2 + (object.bounds.centerX() - c[0]) * scale;
+            float py = v[1] + height / 2 + (object.bounds.centerY() - c[1]) * scale;
+            return object.id.equals(model().current().selectedId())
+                    && px >= v[0] && px <= v[2] && py >= v[1] && py <= v[3];
+        });
+        awaitStableSheetGeometry();
+        AtomicReference<String> issue = new AtomicReference<>();
+        runOnMainSync(() -> {
+            NestedScrollView scroll = current.get().findViewById(R.id.sheet_body);
+            View content = scroll.getChildAt(0);
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
+            int maxScroll = Math.max(0, content.getHeight() + margins.topMargin + margins.bottomMargin
+                    - (scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom()));
+            int expected = Math.min(oldScroll, maxScroll), actual = scroll.getScrollY();
+            View row = resultRow(prefix);
+            android.graphics.Rect seen = new android.graphics.Rect();
+            boolean rowVisible = row.getGlobalVisibleRect(seen)
+                    && seen.height() >= row.getHeight() && seen.width() >= row.getWidth();
+            String buttonIssue = headerButtonTextIssue();
+            if (Math.abs(actual - expected) >= 3 || !rowVisible || buttonIssue != null) {
+                issue.set("row=" + prefix + " oldScroll=" + oldScroll + " maxAfter=" + maxScroll
+                        + " expected=" + expected + " actual=" + actual + " rowFullyVisible=" + rowVisible
+                        + (buttonIssue == null ? "" : " button=" + buttonIssue));
+            }
+        });
+        check(issue.get() == null, "real list-row selection preserves valid scroll, visible row and complete actions: "
+                + issue.get());
+    }
+
+    /** Visible bounds alone miss TextView clipping a second line or an unwrapped last word. */
+    private String headerButtonTextIssue() {
+        for (int id : new int[]{R.id.btn_secondary, R.id.btn_primary}) {
+            TextView button = current.get().findViewById(id);
+            if (!button.isShown()) continue;
+            android.text.Layout layout = button.getLayout();
+            android.graphics.Rect visible = new android.graphics.Rect();
+            boolean onScreen = button.getGlobalVisibleRect(visible);
+            if (!onScreen || visible.width() + 1 < button.getWidth()
+                    || visible.height() + 1 < button.getHeight()) {
+                int[] location = new int[2];
+                button.getLocationOnScreen(location);
+                return button.getText() + " is partly off screen: visible=" + visible.toShortString()
+                        + " visibleSize=" + visible.width() + "x" + visible.height()
+                        + " buttonSize=" + button.getWidth() + "x" + button.getHeight()
+                        + " location=" + java.util.Arrays.toString(location)
+                        + " translation=" + button.getTranslationX() + "," + button.getTranslationY()
+                        + " sheetState=" + sheetStateOnMain()
+                        + " layoutRequested=" + button.isLayoutRequested();
+            }
+            int availableHeight = button.getHeight() - button.getCompoundPaddingTop() - button.getCompoundPaddingBottom();
+            if (layout == null || layout.getLineCount() == 0) return button.getText() + " has no text layout";
+            int lines = layout.getLineCount();
+            if (lines > button.getMaxLines() || layout.getHeight() > availableHeight + 1
+                    || layout.getLineEnd(lines - 1) < layout.getText().length()) {
+                return button.getText() + " has clipped lines: actual=" + lines + " max=" + button.getMaxLines()
+                        + " layoutHeight=" + layout.getHeight() + " available=" + availableHeight;
+            }
+            for (int line = 0; line < lines; line++) {
+                if (layout.getEllipsisCount(line) > 0 || layout.getLineLeft(line) < -1
+                        || layout.getLineRight(line) > layout.getWidth() + 1) {
+                    return button.getText() + " is ellipsized or clipped on line " + line;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Selection can add a session tag/action and schedule another sheet layout after rendering. */
+    private void awaitStableSheetGeometry() {
+        long deadline = SystemClock.uptimeMillis() + 3000;
+        String previous = null;
+        int unchanged = 0;
+        while (SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync();
+            AtomicReference<String> geometry = new AtomicReference<>();
+            runOnMainSync(() -> {
+                StringBuilder value = new StringBuilder();
+                for (int id : new int[]{R.id.sheet, R.id.sheet_header, R.id.sheet_body,
+                        R.id.sheet_body_content, R.id.btn_secondary, R.id.btn_primary}) {
+                    View view = current.get().findViewById(id);
+                    if (view.getVisibility() == View.GONE) {
+                        value.append(id).append(":gone;");
+                        continue;
+                    }
+                    if (view.isLayoutRequested()) return;
+                    int[] at = new int[2];
+                    view.getLocationOnScreen(at);
+                    value.append(id).append(':').append(at[0]).append(',').append(at[1])
+                            .append(',').append(view.getWidth()).append(',').append(view.getHeight()).append(';');
+                }
+                if (sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED
+                        || sheetStateOnMain() == BottomSheetBehavior.STATE_COLLAPSED) geometry.set(value.toString());
+            });
+            String now = geometry.get();
+            unchanged = now != null && now.equals(previous) ? unchanged + 1 : 0;
+            if (unchanged >= 2) return;
+            previous = now;
+            SystemClock.sleep(60);
+        }
+        throw new AssertionError("Sheet geometry did not settle after selection; last=" + previous);
+    }
+
+    private float[] worldAt(float x, float y) {
+        float[] f = frame(), c = camera();
+        float scale = c[2] * Math.min(f[2] / 2080, f[3] / 1440);
+        return new float[]{c[0] + (x - f[0] - f[2] / 2) / scale,
+                c[1] + (y - f[1] - f[3] / 2) / scale};
     }
 
     private interface Condition { boolean get(); }
@@ -283,6 +615,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
     private void rotate(int expected) {
         Activity previous = current.get();
         int oldOrientation = previous.getResources().getConfiguration().orientation;
+        if (overlay != null) mark("rot_start");
         // Rotate the device display, as a user would; do not request an Activity orientation lock.
         getUiAutomation().setRotation(expected == Configuration.ORIENTATION_PORTRAIT
                 ? android.app.UiAutomation.ROTATION_FREEZE_0 : android.app.UiAutomation.ROTATION_FREEZE_90);
@@ -291,6 +624,347 @@ public final class MapSmokeInstrumentation extends Instrumentation {
                 && map() != null && map().getWidth() > 0);
         SystemClock.sleep(400);
         waitForIdleSync();
+        if (overlay != null) {
+            attachOverlay();
+            mark(expected == Configuration.ORIENTATION_PORTRAIT ? "rot_end_portrait" : "rot_end_landscape");
+        }
+    }
+
+    // ---- suite=demo: the scripted walkthrough recorded for the demo video ----
+    // Gestures are paced like a person's and fingers are drawn by DemoTouchOverlay.
+    // Scene marks (uptime ms) are written to demo-marks.txt for the editing script.
+
+    private DemoTouchOverlay overlay;
+    private final StringBuilder marks = new StringBuilder();
+
+    private void runDemo(ConferenceData data) throws java.io.IOException {
+        overlay = new DemoTouchOverlay(current.get().getResources().getDisplayMetrics().density);
+        attachOverlay();
+        pause(1200);
+        // A short black frame lets the editor align these marks with the recording.
+        overlay.setFlash(true);
+        pause(80);
+        mark("sync");
+        SystemClock.sleep(700);
+        overlay.setFlash(false);
+        pause(2500);
+
+        mark("pinch_pan");
+        pause(1200);
+        float[] f = frame(), b = screenOf(data.object("B-17"));
+        pinchAt(b[0], b[1], f[2] * .24f, f[2] * .46f, 1500);
+        pause(1300);
+        f = frame();
+        float cx = f[0] + f[2] / 2, cy = f[1] + f[3] / 2;
+        glide(cx + f[2] * .22f, cy + f[3] * .05f, cx - f[2] * .20f, cy - f[3] * .08f, 1200);
+        pause(900);
+        glide(cx - f[2] * .22f, cy - f[3] * .05f, cx + f[2] * .24f, cy + f[3] * .12f, 1200);
+        pause(900);
+        pinchAt(cx, cy, f[2] * .24f, f[2] * .46f, 1400);
+        pause(2400);
+        pinchAt(cx, cy, f[2] * .46f, f[2] * .26f, 1300);
+        pause(1000);
+        tapId(R.id.fab_zoom_in);
+        pause(1100);
+        tapId(R.id.fab_zoom_out);
+        pause(1100);
+        tapDescription("Toàn cảnh");
+        awaitFit();
+        pause(1500);
+
+        mark("select");
+        pause(1000);
+        tapMapObject(data.object("H1"));
+        awaitText("H1 · Hội trường 1");
+        pause(2600);
+        tapMapObject(data.object("H1"));
+        awaitText("Khám phá hội nghị");
+        pause(1500);
+        f = frame();
+        b = screenOf(data.object("B-17"));
+        pinchAt(b[0], b[1], f[2] * .24f, f[2] * .46f, 1300);
+        pause(1200);
+        tapMapObject(data.object("B-17"));
+        awaitStarting("B-17 · UniBridge");
+        pause(2800);
+        tapMapObject(data.object("B-17"));
+        awaitText("Khám phá hội nghị");
+        pause(1300);
+        tapMapObject(data.object("B-22"));
+        awaitStarting("B-22 · ");
+        pause(2500);
+
+        mark("search_filter");
+        pause(800);
+        tapId(R.id.search);
+        pause(700);
+        typeSearch("dich may");
+        awaitStarting("Đang lọc: “dich may” — 42 kết quả");
+        hideKeyboard();
+        pause(1400);
+        tapDescription("Toàn cảnh");
+        awaitFit();
+        pause(3000);
+        tapId(R.id.filter_clear);
+        pause(1400);
+        tapText("Khu");
+        pause(1000);
+        tapText("Khu B");
+        awaitStarting("Đang lọc: Khu B — 45 kết quả");
+        pause(2400);
+        tapText("Tình trạng");
+        pause(1000);
+        tapText("Không có phiên");
+        awaitStarting("Không có kết quả cho Khu B · Không có phiên");
+        pause(2600);
+        tapText("Không có phiên");
+        awaitStarting("Đang lọc: Khu B — 45 kết quả");
+        pause(1600);
+
+        mark("sheet");
+        pause(800);
+        float handleX = viewEdge(R.id.sheet, 0) + viewWidth(R.id.sheet) / 2f, top = sheetTop();
+        glide(handleX, top + 18, handleX, top - f[3] * .55f, 900);
+        await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+        pause(1500);
+        tapText("Kết quả · 45");
+        await(() -> selectedTabOnMain() == 2);
+        pause(1800);
+        float listTop = viewEdge(R.id.sheet_body, 1) + 60;
+        float listBottom = viewEdge(R.id.sheet, 1) + viewHeight(R.id.sheet) - 80;
+        glide(handleX, listBottom, handleX, listTop, 1000);
+        pause(1300);
+        runOnMainSync(() -> ((NestedScrollView) current.get().findViewById(R.id.sheet_body))
+                .smoothScrollTo(0, resultRow("B-17 · ").getTop()));
+        pause(1300);
+        tapRow("B-17 · ");
+        awaitStarting("B-17 · UniBridge");
+        pause(2600);
+
+        mark("sync_state");
+        pause(600);
+        tapId(R.id.btn_secondary);
+        awaitText("Quan tâm · 1");
+        pause(2000);
+        tapId(R.id.btn_primary);
+        awaitText("Xác nhận đăng ký P-B?");
+        pause(2200);
+        tapText("Xác nhận");
+        awaitText("✓ Đã đăng ký P-B · 65/80");
+        pause(2400);
+        tapText("Quan tâm · 1");
+        await(() -> selectedTabOnMain() == 1);
+        pause(2600);
+        tapRow("B-17 · UniBridge");
+        pause(2000);
+        top = sheetTop();
+        glide(handleX, top + 18, handleX, top + f[3] * .55f, 900);
+        await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_COLLAPSED);
+        pause(1200);
+        tapMapObject(firstVisible(data, "B-18", "B-16", "B-10", "B-24", "B-11", "B-03"));
+        awaitText("✓ Đã đăng ký P-B (từ B-17)");
+        pause(2800);
+
+        mark("reset");
+        pause(600);
+        f = frame();
+        cx = f[0] + f[2] / 2;
+        cy = f[1] + f[3] / 2;
+        pinchAt(cx, cy, f[2] * .24f, f[2] * .42f, 1100);
+        pause(500);
+        glide(cx - f[2] * .25f, cy - f[3] * .10f, cx + f[2] * .20f, cy + f[3] * .15f, 1000);
+        pause(1200);
+        tapDescription("Toàn cảnh");
+        awaitFit();
+        pause(3200);
+
+        mark("rotate");
+        pause(1000);
+        rotate(Configuration.ORIENTATION_LANDSCAPE);
+        pause(3500);
+        f = frame();
+        b = screenOf(data.object("B-22"));
+        pinchAt(b[0], b[1], f[2] * .20f, f[2] * .36f, 1300);
+        pause(1000);
+        tapMapObject(data.object("B-22"));
+        awaitStarting("B-22 · ");
+        pause(2600);
+        rotate(Configuration.ORIENTATION_PORTRAIT);
+        pause(3500);
+        mark("end");
+        pause(1500);
+
+        java.io.File file = new java.io.File(getTargetContext().getExternalFilesDir(null), "demo-marks.txt");
+        try (java.io.FileWriter writer = new java.io.FileWriter(file)) { writer.write(marks.toString()); }
+        overlay = null;
+    }
+
+    private void mark(String name) { marks.append(name).append(' ').append(SystemClock.uptimeMillis()).append('\n'); }
+
+    private void pause(long ms) { waitForIdleSync(); SystemClock.sleep(ms); }
+
+    private void attachOverlay() {
+        runOnMainSync(() -> overlay.attach(root()));
+        waitForIdleSync();
+    }
+
+    private int selectedTabOnMain() {
+        return ((TabLayout) current.get().findViewById(R.id.sheet_tabs)).getSelectedTabPosition();
+    }
+
+    private void awaitFit() { await(() -> Math.abs(map().saveCamera()[2] - 1) < .005f); }
+    private void awaitText(String value) { await(() -> findText(value::equals) != null); }
+    private void awaitStarting(String value) { await(() -> findText(text -> text.startsWith(value)) != null); }
+
+    private int viewWidth(int id) {
+        AtomicReference<Integer> result = new AtomicReference<>();
+        runOnMainSync(() -> result.set(current.get().findViewById(id).getWidth()));
+        return result.get();
+    }
+
+    /** Same world → screen mapping as tapObject, returned instead of tapped. */
+    private float[] screenOf(MapObject object) {
+        float[] f = frame(), c = camera();
+        float scale = c[2] * Math.min(f[2] / 2080, f[3] / 1440);
+        return new float[]{f[0] + f[2] / 2 + (object.bounds.centerX() - c[0]) * scale,
+                f[1] + f[3] / 2 + (object.bounds.centerY() - c[1]) * scale};
+    }
+
+    /** Another board of the same poster session that is inside the visible viewport. */
+    private MapObject firstVisible(ConferenceData data, String... ids) {
+        float[] f = frame();
+        for (String id : ids) {
+            float[] p = screenOf(data.object(id));
+            if (p[0] > f[0] + 30 && p[0] < f[0] + f[2] - 30 && p[1] > f[1] + 30 && p[1] < f[1] + f[3] - 30) {
+                return data.object(id);
+            }
+        }
+        throw new AssertionError("No same-session board visible");
+    }
+
+    private void tapMapObject(MapObject object) {
+        float[] f = frame(), p = screenOf(object);
+        if (p[0] < f[0] || p[0] > f[0] + f[2] || p[1] < f[1] || p[1] > f[1] + f[3]) {
+            throw new AssertionError("Demo target outside viewport: " + object.id);
+        }
+        tapAt(p[0], p[1]);
+    }
+
+    private void tapAt(float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        pointer(now, now, MotionEvent.ACTION_DOWN, new float[]{x}, new float[]{y});
+        SystemClock.sleep(110);
+        pointer(now, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, new float[]{x}, new float[]{y});
+        pause(250);
+    }
+
+    /** Taps the on-screen centre of the first visible view that passes the test. */
+    private void tapWhere(ViewTest test, String label) {
+        AtomicReference<float[]> point = new AtomicReference<>();
+        runOnMainSync(() -> {
+            View view = find(root(), test);
+            android.graphics.Rect seen = new android.graphics.Rect();
+            if (view == null || !view.getGlobalVisibleRect(seen)) throw new AssertionError("Demo target missing: " + label);
+            point.set(new float[]{seen.exactCenterX(), seen.exactCenterY()});
+        });
+        tapAt(point.get()[0], point.get()[1]);
+    }
+
+    private void tapId(int id) { tapWhere(view -> view.getId() == id, "id " + id); }
+
+    private void tapText(String value) {
+        tapWhere(view -> view instanceof TextView && value.equals(((TextView) view).getText().toString()), value);
+    }
+
+    private void tapDescription(String value) {
+        tapWhere(view -> value.contentEquals(view.getContentDescription() == null ? "" : view.getContentDescription()), value);
+    }
+
+    /** List rows: tap left of centre to stay clear of the trailing remove icon. */
+    private void tapRow(String prefix) {
+        AtomicReference<float[]> point = new AtomicReference<>();
+        runOnMainSync(() -> {
+            android.graphics.Rect seen = new android.graphics.Rect();
+            if (!resultRow(prefix).getGlobalVisibleRect(seen)) throw new AssertionError("Row off screen: " + prefix);
+            point.set(new float[]{seen.left + seen.width() * .35f, seen.exactCenterY()});
+        });
+        tapAt(point.get()[0], point.get()[1]);
+    }
+
+    private void typeSearch(String value) {
+        for (int i = 1; i <= value.length(); i++) {
+            String prefix = value.substring(0, i);
+            runOnMainSync(() -> {
+                android.widget.EditText search = current.get().findViewById(R.id.search);
+                search.setText(prefix);
+                search.setSelection(prefix.length());
+            });
+            SystemClock.sleep(150);
+        }
+        waitForIdleSync();
+    }
+
+    private void hideKeyboard() {
+        runOnMainSync(() -> {
+            View search = current.get().findViewById(R.id.search);
+            ((android.view.inputmethod.InputMethodManager) current.get()
+                    .getSystemService(android.content.Context.INPUT_METHOD_SERVICE))
+                    .hideSoftInputFromWindow(search.getWindowToken(), 0);
+            search.clearFocus();
+        });
+        waitForIdleSync();
+    }
+
+    private static float ease(float t) { return t * t * (3 - 2 * t); }
+
+    /** One finger, eased so the recording reads like a deliberate swipe rather than a fling. */
+    private void glide(float sx, float sy, float ex, float ey, long ms) {
+        mark("g+" + (ms + 180));
+        long down = SystemClock.uptimeMillis();
+        pointer(down, down, MotionEvent.ACTION_DOWN, new float[]{sx}, new float[]{sy});
+        SystemClock.sleep(90);
+        int steps = Math.max(8, (int) (ms / 16));
+        for (int i = 1; i <= steps; i++) {
+            SystemClock.sleep(16);
+            float t = ease(i / (float) steps);
+            pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE,
+                    new float[]{sx + (ex - sx) * t}, new float[]{sy + (ey - sy) * t});
+        }
+        SystemClock.sleep(90);
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, new float[]{ex}, new float[]{ey});
+        waitForIdleSync();
+        mark("g-");
+    }
+
+    /** Two fingers on a diagonal around (x, y); the centre is clamped so both stay on the map.
+     *  Spreads are half the finger distance and must exceed half the system minimum scaling span. */
+    private void pinchAt(float x, float y, float fromSpread, float toSpread, long ms) {
+        float[] f = frame();
+        float reach = Math.max(fromSpread, toSpread);
+        float dx = .87f, dy = .5f, margin = 24;
+        x = Math.max(f[0] + reach * dx + margin, Math.min(f[0] + f[2] - reach * dx - margin, x));
+        y = Math.max(f[1] + reach * dy + margin, Math.min(f[1] + f[3] - reach * dy - margin, y));
+        mark("g+" + (ms + 190));
+        long down = SystemClock.uptimeMillis();
+        pointer(down, down, MotionEvent.ACTION_DOWN, new float[]{x - fromSpread * dx}, new float[]{y + fromSpread * dy});
+        SystemClock.sleep(60);
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new float[]{x - fromSpread * dx, x + fromSpread * dx}, new float[]{y + fromSpread * dy, y - fromSpread * dy});
+        int steps = Math.max(8, (int) (ms / 16));
+        float s = fromSpread;
+        for (int i = 1; i <= steps; i++) {
+            SystemClock.sleep(16);
+            s = fromSpread + (toSpread - fromSpread) * ease(i / (float) steps);
+            pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE,
+                    new float[]{x - s * dx, x + s * dx}, new float[]{y + s * dy, y - s * dy});
+        }
+        SystemClock.sleep(90);
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new float[]{x - s * dx, x + s * dx}, new float[]{y + s * dy, y - s * dy});
+        SystemClock.sleep(40);
+        pointer(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, new float[]{x - s * dx}, new float[]{y + s * dy});
+        waitForIdleSync();
+        mark("g-");
     }
 
     private View root() { return current.get().getWindow().getDecorView(); }
@@ -561,6 +1235,7 @@ public final class MapSmokeInstrumentation extends Instrumentation {
         }
         MotionEvent event = MotionEvent.obtain(down, time, action, xs.length, properties, coords,
                 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        if (overlay != null) overlay.onPointer(action, xs, ys);
         try { sendPointerSync(event); } finally { event.recycle(); }
     }
 

@@ -1,6 +1,6 @@
 # Nhật ký sử dụng AI Agent
 
-Nhật ký chi tiết phục vụ mục 4 và 5.5 của đề. [README](../README.md#nhật-ký-sử-dụng-ai-agent) có bảng tóm tắt; tài liệu này ghi theo từng nhóm nhiệm vụ, không chép toàn bộ hội thoại.
+Nhật ký chi tiết phục vụ mục 4 và 5.5 của đề. [README tiếng Anh](../README.md#ai-agent-usage-log) và [README tiếng Việt](../README.vi.md#nhật-ký-sử-dụng-ai-agent) có bảng tóm tắt; tài liệu này ghi theo từng nhóm nhiệm vụ, không chép toàn bộ hội thoại.
 
 **Agent đã sử dụng:** OpenAI Codex và Claude Code (Claude Opus 5.5). Trong một số nhiệm vụ, Agent chính giao việc đọc trang web cho subagent; các trường hợp này được ghi trong mục tương ứng.
 
@@ -10,7 +10,7 @@ Nhật ký chi tiết phục vụ mục 4 và 5.5 của đề. [README](../READM
 - Các yêu cầu tương tự được gộp thành một mục. Các trao đổi hỏi đáp đơn giản hoặc không thay đổi dự án không được ghi.
 - Kết quả kiểm tra của Agent được ghi tách khỏi phần của sinh viên.
 - Khi sinh viên duyệt, hoặc chỉ ra lỗi và yêu cầu sửa, nhật ký ghi nhận đó là phần sinh viên đã rà soát và điều chỉnh.
-- Ảnh chụp, log và UI dump làm bằng chứng được lưu trên máy thực hiện, không đưa vào repository. Kết quả chi tiết theo từng đợt nằm trong [TEST_PLAN.md](TEST_PLAN.md).
+- Ảnh minh họa và bằng chứng kiểm thử được chọn lọc nằm trong `images/` và `measurements/`; log/UI dump phục vụ gỡ lỗi đầy đủ được giữ trên máy thực hiện. Kết quả chi tiết theo từng đợt nằm trong [TEST_PLAN.md](TEST_PLAN.md).
 
 ## AI-001 — Thiết lập môi trường Android Java
 
@@ -200,3 +200,26 @@ Nhật ký chi tiết phục vụ mục 4 và 5.5 của đề. [README](../READM
 - **Kết quả kiểm tra của Agent:** build APK chính/kiểm thử thành công; JVM **11 nhóm/19.041 phép kiểm tra**; lint **0 lỗi/13 cảnh báo**. Smoke API 36 (GPU host, 1080 × 2400, mật độ 280, cỡ chữ 1,0) đạt **62 kiểm tra**, gồm cuộn danh sách bằng cử chỉ, chạm hàng qua tọa độ thực, định vị hai trục và giữ vị trí cuộn, cập nhật quan tâm/đăng ký, xoay khi có kết quả và kết quả rỗng, xóa lọc giữ dữ liệu. Đã xem ảnh dọc/ngang sau khi sửa ([04](images/04-results-portrait.png), [05](images/05-results-landscape.png)); `lastanr` không ghi nhận ANR kể từ khi máy ảo khởi động.
 - **Giới hạn:** chưa kiểm tra tab mới với cỡ chữ lớn, process death, API 26/máy thật, danh sách đủ 180 mục hoặc đo khung hình sau thiết kế 2.5D.
 - **Sinh viên tham gia, rà soát và điều chỉnh:** sinh viên yêu cầu báo cáo tiến độ và tiếp tục triển khai.
+
+## AI-015 — Video minh họa
+
+- **Ngày:** 29/11/2026.
+- **Agent:** Claude Code (Claude Opus 5.5).
+- **Nhiệm vụ:** sinh viên muốn dựng video bằng AI ở mức tối đa và tự lồng tiếng, yêu cầu thẩm mỹ cao, tiết kiệm quota; sau đó yêu cầu thêm nhạc nền không bản quyền.
+- **Phần được sinh/chỉnh sửa:** trong repository, thêm bộ thử `demo` vào `MapSmokeInstrumentation` (kịch bản bảy phần, cử chỉ một/hai ngón có gia tốc, mốc thời gian từng phần và từng cử chỉ, khung đen ngắn để đồng bộ khi dựng) và `DemoTouchOverlay` vẽ điểm chạm. Các bộ thử `full`, `edge`, `font`, `perf` không đổi hành vi. Ngoài repository là các script dựng video (Python, ffmpeg, Playwright): quay màn hình máy ảo, khung thiết bị và bảng chú thích từng phần, phần mở đầu/tổng kết, ghép giọng theo mốc, nhạc nền tổng hợp và tự giảm khi có lời.
+- **Lỗi/hạn chế phát hiện:** máy ảo kết xuất bằng GPU phần mềm nên cử chỉ chậm khoảng mười lần; xử lý bằng cách hạ độ phân giải hiển thị khi quay (giữ nguyên bố cục dp) và tăng tốc riêng các đoạn cử chỉ khi dựng. Lượt pinch đầu gần như không phóng to vì khoảng cách hai ngón nhỏ hơn `minScalingSpan` của hệ thống; đã tăng khoảng cách như bộ thử chính. Mốc đồng bộ ban đầu bắt nhầm màn hình đen lúc ứng dụng khởi động, làm lệch các điểm cắt khoảng 7 giây; đã chọn đúng khung đen theo độ dài. Hoạt ảnh xoay của hệ thống kéo dài vài giây làm sai điểm cắt màn ngang; đã tắt hoạt ảnh cửa sổ khi quay và khôi phục sau đó. Một số lệnh adb ban đầu không chỉ định thiết bị khi có máy ảo thứ hai đang chạy.
+- **Kết quả kiểm tra của Agent:** bộ thử `demo` đạt trên API 36; đã xem khung hình của từng phần (bảng chú thích khớp nội dung, màn ngang đúng chiều, trạng thái giữ sau khi xoay); video dài 2 phút 34 giây, âm lượng chuẩn hóa khoảng −16 LUFS, lời thuyết minh nằm trong thời lượng từng phần. Agent không nghe thử bằng tai.
+- **Giới hạn:** cử chỉ trong video đã được tăng tốc khi dựng nên không phản ánh độ mượt thực tế; video quay trên máy ảo, chưa quay trên máy thật.
+- **Sinh viên tham gia, rà soát và điều chỉnh:** sinh viên chọn phương án tự lồng tiếng, viết lại thuyết minh cho tự nhiên, thu âm và yêu cầu thêm nhạc nền. Sau khi rà soát hồ sơ, sinh viên duyệt và yêu cầu commit/push cùng bản hoàn thiện cuối.
+
+## AI-016 — Rà soát trước nộp và README song ngữ
+
+- **Ngày:** 29/11/2026.
+- **Agent:** OpenAI Codex; một subagent Codex rà soát mã độc lập, chỉ đọc.
+- **Nhiệm vụ đã gộp:** kiểm tra repository theo đề, xác định phần còn thiếu, hoàn thiện README chuyên nghiệp bằng tiếng Anh mặc định và có liên kết chuyển sang tiếng Việt; chuẩn bị nhật ký để sinh viên duyệt trước khi commit.
+- **Thay đổi sẵn có được rà soát:** các bản sửa nút ở cỡ chữ lớn (nhãn ngắn, hai dòng, tắt căn baseline và giữ nhãn trợ năng), cấu hình bàn phím ẩn sau xoay trên API 26, bộ thử `edge`/`font`/`perf`, ảnh và số liệu kiểm thử cuối. Đây là thay đổi đã có trong working tree khi bắt đầu lượt rà soát. Bằng chứng từng lần đạt/thất bại nằm trong [TEST_PLAN.md](TEST_PLAN.md) và `measurements/`; không ghi các lần chạy đó thành kết quả mới của lượt này.
+- **Phần được sinh/chỉnh sửa trong lượt này:** `README.md` tiếng Anh, `README.vi.md` tiếng Việt, banner SVG tại `docs/images/readme-banner.svg`, bảng đối chiếu yêu cầu và bảng AI log ở cả hai ngôn ngữ. Cập nhật liên kết trong nhật ký, kế hoạch kiểm thử và tài liệu tạo dữ liệu; sửa trạng thái thiết kế Q1/Q5 đã lỗi thời. Thống nhất hồ sơ kiểm thử và nhật ký chi tiết tại `docs/`. Không sửa thêm mã chức năng Android, không commit/push.
+- **Lỗi/hạn chế phát hiện:** README cũ ghi repository private trong khi GitHub hiện trả trạng thái public; đã sửa. `SearchIndex` không tìm theo mã phiên hoặc mã ACL nên sửa TC-23 thành mã địa điểm. Phần đầu đặc tả vẫn ghi chờ duyệt dù Q1–Q5 đã được duyệt/triển khai; đã cập nhật. Hiệu năng 2.5D trên SwiftShader chưa đạt bằng chứng mượt; các ANR cũ chưa rõ nguyên nhân. Process death chưa chạy lại sau bản sửa giao diện cuối; chưa thử máy thật/250 đối tượng. Công cụ web đầu tiên không tải được trang video; công cụ đọc trang dự phòng trả đúng tiêu đề ExpoFlow, ảnh đại diện và mã video, nhưng chưa phát thử khi đăng xuất.
+- **Kết quả mới của Agent:** rà soát độc lập mô hình, trạng thái, vòng đời, Canvas, tọa độ và hit-testing chưa phát hiện lỗi chức năng mới đủ căn cứ cần sửa trước nộp. Chạy lại `checkMapCore assembleDebug assembleDebugAndroidTest lintDebug --offline --max-workers=1 --console=plain` bằng JDK 21: thành công trong 1 phút, 74 tác vụ (7 thực thi/67 đã cập nhật), **11 nhóm/19.041 phép kiểm tra đạt**, lint **0 lỗi/13 cảnh báo**. Lượt trong sandbox bị chặn truy cập Gradle; chạy lại ngoài sandbox thành công. Không có thiết bị adb đang kết nối nên không chạy lại suite thiết bị; kết quả API 26/36 giữ đúng mốc ở TEST_PLAN. Git có 6 commit có ý nghĩa từ 27–29/11, repository public được xác minh qua GitHub.
+- **Sinh viên tham gia, rà soát và điều chỉnh:** sinh viên yêu cầu rà toàn bộ repo và chỉ định cách trình bày README song ngữ. Sau khi nhận kết quả rà soát và các giới hạn còn lại, sinh viên đã đọc, rà soát phần mã/tài liệu được bàn giao, duyệt nhật ký và yêu cầu commit/push; đồng thời yêu cầu tiếp tục xác minh những điểm còn chưa kiểm chứng. Việc duyệt không được ghi thay cho kết quả thử trực tiếp của sinh viên trên thiết bị.
+- **Kiểm tra hồ sơ:** 89 liên kết/tài nguyên nội bộ và 37 liên kết đến mục Markdown hợp lệ; 16 mã AI khớp ở hai README và log chi tiết; `git diff --check` đạt. Bản render cục bộ của hai README ở viewport 1120 px tải đủ ảnh, không tràn ngang; đã xem ảnh và kiểm tra liên kết chuyển đúng tệp ngôn ngữ. Tệp build, cache, cấu hình máy và khóa ký không nằm trong danh sách tệp được Git theo dõi hoặc tệp mới chuẩn bị nộp. Bản render cục bộ không thay thế việc xem lại giao diện trên GitHub sau push.

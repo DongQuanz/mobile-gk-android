@@ -502,8 +502,12 @@ public class MainActivity extends AppCompatActivity {
         if (session == null) return;
         switch (state.eligibility(session.id)) {
             case AVAILABLE:
-                setButton(primary, getString(poster != null ? R.string.btn_register_poster : R.string.btn_register),
+                // The selected session is already named above. A short action stays readable
+                // at large font sizes; accessibility still identifies the poster action.
+                setButton(primary, getString(R.string.btn_register),
                         0, true, v -> model.requestRegistration());
+                primary.setContentDescription(getString(poster != null
+                        ? R.string.btn_register_poster : R.string.btn_register));
                 stylePrimary(true);
                 break;
             case REGISTERED:
@@ -886,6 +890,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void setButton(MaterialButton button, String text, int icon, boolean enabled, View.OnClickListener click) {
         button.setText(text);
+        button.setContentDescription(text);
         button.setAllCaps(false);
         button.setIconResource(icon);
         button.setIconTint(null);

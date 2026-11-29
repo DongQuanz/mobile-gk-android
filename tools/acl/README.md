@@ -1,6 +1,6 @@
 # Tạo dữ liệu poster ACL 2024
 
-Hai script sinh `app/src/main/java/vn/edu/mobile/spatialmap/model/AclPapers.java` từ siêu dữ liệu ACL Anthology (CC BY 4.0). Ứng dụng không chạy các script này; chúng được lưu để có thể tái tạo và kiểm tra dữ liệu đã dùng. Nguồn và các thay đổi được ghi trong [README](../../README.md#dữ-liệu-và-trạng-thái).
+Hai script sinh `app/src/main/java/vn/edu/mobile/spatialmap/model/AclPapers.java` từ siêu dữ liệu ACL Anthology (CC BY 4.0). Ứng dụng không chạy các script này; chúng được lưu để có thể tái tạo và kiểm tra dữ liệu đã dùng. Nguồn và các thay đổi được ghi trong [README tiếng Anh](../../README.md#data-and-attribution) và [README tiếng Việt](../../README.vi.md#dữ-liệu-và-trạng-thái).
 
 Cần Python 3.8 trở lên, chỉ dùng thư viện chuẩn.
 
