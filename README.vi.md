@@ -275,8 +275,8 @@ Cách thực hiện: thao tác trên ứng dụng chạy bằng bộ thử `-e s
 | Kiến trúc, xoay màn hình | Dữ liệu–trạng thái–vẽ tách biệt; ViewModel/SavedStateHandle; bố cục dọc/ngang | Đã kiểm tra xoay trên API 26/36 |
 | Hiệu năng và ổn định | Tái sử dụng tài nguyên đồ họa; số đo release và giới hạn được công bố | **Chưa xác nhận độ mượt; từng gặp ANR trên máy ảo** |
 | Build và hồ sơ | Gradle Wrapper, hướng dẫn chạy, kết quả kiểm thử, nguồn dữ liệu, AI log | Có đủ thành phần; kết quả mới nhất ở TEST_PLAN |
-| Git và video | 7 commit có ý nghĩa từ 27–29/11 tính cả bản hoàn thiện cuối; video 2:34 có đủ các thao tác bắt buộc | Sinh viên đã rà soát, duyệt bản cuối và yêu cầu commit/push; xem lịch sử repository |
-| Quyền truy cập | Repo public đã được xác minh; có liên kết video YouTube | Chưa xác minh phát video từ phiên đăng xuất trong lượt rà soát này |
+| Git và video | Ít nhất 7 commit có ý nghĩa từ 27–29/11; video 2:34 có đủ các thao tác bắt buộc | Bản nộp đã được sinh viên rà soát, duyệt và push; xem lịch sử repository |
+| Quyền truy cập | Repo public và hai README đã mở được khi chưa đăng nhập GitHub | Video đúng nhãn Unlisted; trình duyệt tự động bị chặn xác minh bot nên chưa xác nhận phát khi đăng xuất |
 
 **Giới hạn trước khi nộp:** chưa kiểm tra máy thật hoặc 250 đối tượng; process death đã thử ở phiên bản trước bản sửa giao diện cuối. Các giới hạn này không được tính là đã kiểm chứng. Video có tăng tốc cử chỉ khi dựng nên không dùng để kết luận hiệu năng.
 

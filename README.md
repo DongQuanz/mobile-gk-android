@@ -261,8 +261,8 @@ The `demo` Instrumentation suite operates the real app using one/two-pointer `Mo
 | Architecture and rotation | Separate model/state/rendering; ViewModel/SavedStateHandle; two layouts | Rotation checked on API 26/36 |
 | Performance/stability | Reused resources, disclosed release measurements | **Smoothness unconfirmed; earlier emulator ANRs unresolved** |
 | Build/documentation | Wrapper, run instructions, test evidence, attribution, AI log | Required components present; latest evidence in TEST_PLAN |
-| Git/video | Seven meaningful commits over 27–29 November including the final submission update; 2:34 demo covers required interactions | Final update reviewed and approved by the student; see repository history |
-| Access | Repo verified public; YouTube linked | Signed-out video playback unverified in this review |
+| Git/video | At least seven meaningful commits over 27–29 November; 2:34 demo covers required interactions | Student-approved submission update pushed; see repository history |
+| Access | Public repository and both rendered READMEs verified without GitHub sign-in | YouTube automation reached the unlisted video but was blocked by bot verification; signed-out playback remains unconfirmed |
 
 Physical-device testing, a 250-object stress test, and repeating process-death checks on the final snapshot remain outside verified coverage.
 

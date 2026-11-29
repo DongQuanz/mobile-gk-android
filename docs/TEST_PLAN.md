@@ -26,7 +26,9 @@ Tài liệu ghi môi trường, kết quả kiểm thử qua từng giai đoạn
 
 **Lượt rà soát hồ sơ cuối ngày 29/11/2026:** chạy lại `checkMapCore assembleDebug assembleDebugAndroidTest lintDebug --offline --max-workers=1 --console=plain` trên JDK 21 thành công trong 1 phút, 74 tác vụ (7 thực thi, 67 đã cập nhật); JVM 11 nhóm/19.041 phép, lint 0 lỗi/13 cảnh báo. Đây là build tăng dần, không thay thế bằng chứng clean build đã ghi bên dưới. Không có thiết bị adb kết nối trong lượt này; không chạy lại các suite thiết bị. Kiểm tra GitHub xác nhận repo public và lịch sử local có 6 commit có ý nghĩa. Chưa xác minh phát video từ phiên đăng xuất.
 
-Kiểm tra hồ sơ: 89 liên kết/tài nguyên nội bộ, 37 liên kết mục Markdown hợp lệ; 16 mã AI ở hai README khớp log chi tiết, `git diff --check` đạt. Đã xem bản render cục bộ tiếng Anh/Việt tại viewport 1120 px, không thiếu ảnh hoặc tràn ngang; liên kết ngôn ngữ trỏ đúng tệp. Chưa xem bản README mới trên GitHub vì chưa push.
+Kiểm tra hồ sơ: 89 liên kết/tài nguyên nội bộ, 37 liên kết mục Markdown hợp lệ; 16 mã AI ở hai README khớp log chi tiết, `git diff --check` đạt. Đã xem bản render cục bộ tiếng Anh/Việt tại viewport 1120 px, không thiếu ảnh hoặc tràn ngang; liên kết ngôn ngữ trỏ đúng tệp.
+
+**Xác minh sau push:** commit `8d0010a` có trên GitHub, hash local và `origin/main` trùng nhau, working tree sạch tại mốc xác minh. Mở cả README Anh/Việt khi chưa đăng nhập GitHub: HTTP 200, đúng tiêu đề, banner và 5 ảnh tải đủ ở mỗi bản, liên kết ngôn ngữ đúng; đã xem ảnh trang thực tế. Trang tiếng Việt có một lượt HTTP 503 từ GitHub; thử lại thành công. Video YouTube có đúng tiêu đề/nhãn Unlisted, nhưng trình duyệt tự động bị yêu cầu đăng nhập xác minh bot; chưa phát được. Đây là giới hạn của lượt kiểm tra, không kết luận mọi trình duyệt thường đều bị chặn. Đang chờ sinh viên thử phát trong cửa sổ ẩn danh và kết nối/chọn thiết bị Android cho process death, độ mượt. Không chạy lại build hay suite thiết bị vì sau mốc đã kiểm thử chỉ cập nhật tài liệu.
 
 | Ngày | Phạm vi | JVM | Thiết bị | Ghi chú |
 | --- | --- | --- | --- | --- |
