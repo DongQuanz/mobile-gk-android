@@ -14,7 +14,9 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import java.util.concurrent.atomic.AtomicReference;
 
+import androidx.core.widget.NestedScrollView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.tabs.TabLayout;
 
 import vn.edu.mobile.spatialmap.map.ConferenceMapView;
 import vn.edu.mobile.spatialmap.model.ConferenceData;
@@ -191,8 +193,68 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             tapObject(data.object("H4"));
             check(hasText("Đã đóng đăng ký") && !enabled("Đã đóng đăng ký"), "closed session cannot register");
 
+            // Filter results list: same matches as the Canvas, real scrolling and stable selection.
+            check(tabCount() == 2, "results tab is absent without a filter");
+            runOnMainSync(() -> ((TextView) current.get().findViewById(R.id.search)).setText("DICH MAY"));
+            waitForIdleSync();
+            clickText("Kết quả · 42");
+            await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+            check(selectedTab() == 2 && resultRows() == 42, "results list has exactly the Canvas match count");
+            check(selectedTabFullyVisible(), "selected results tab is fully visible in portrait");
+            check(!hasTextStarting("A-01 · ") && hasTextStarting("B-42 · "), "results contain only matching boards");
+            capture("map-smoke-results.png");
+            float scrollX = current.get().getResources().getDisplayMetrics().widthPixels / 2f;
+            float scrollTop = viewEdge(R.id.sheet_body, 1);
+            float scrollBottom = viewEdge(R.id.sheet, 1) + viewHeight(R.id.sheet) - 24;
+            drag(scrollX, scrollBottom - 24, scrollX, scrollTop + 24);
+            await(() -> current.get().findViewById(R.id.sheet_body).getScrollY() > 0);
+            check(scrollY() > 0, "long results list scrolls with a finger drag");
+            // Bring a middle row into view, then tap it through its on-screen coordinates.
+            runOnMainSync(() -> {
+                View row = resultRow("B-17 · ");
+                ((NestedScrollView) current.get().findViewById(R.id.sheet_body)).scrollTo(0, row.getTop());
+            });
+            waitForIdleSync();
+            int oldScroll = scrollY();
+            AtomicReference<float[]> rowPoint = new AtomicReference<>();
+            runOnMainSync(() -> {
+                android.graphics.Rect rect = new android.graphics.Rect();
+                View row = resultRow("B-17 · ");
+                if (!row.getGlobalVisibleRect(rect)) throw new AssertionError("result row is off screen");
+                rowPoint.set(new float[]{rect.exactCenterX(), rect.exactCenterY()});
+            });
+            tap(rowPoint.get()[0], rowPoint.get()[1]);
+            await(() -> Math.abs(map().saveCamera()[0] - data.object("B-17").bounds.centerX()) < 1
+                    && Math.abs(map().saveCamera()[1] - data.object("B-17").bounds.centerY()) < 1);
+            check(selectedTab() == 2 && hasTextStarting("B-17 · UniBridge"), "result tap selects and locates without leaving list");
+            check(Math.abs(scrollY() - oldScroll) < 3, "selecting a result preserves list scroll position");
+            clickId(R.id.btn_secondary);
+            check(hasText("Quan tâm") && resultRows() == 42
+                    && hasTextEnding(getTargetContext().getString(R.string.label_registered)),
+                    "bookmark changes update results and keep registration");
+            clickId(R.id.btn_secondary); // Restore the existing bookmark.
+            rotate(Configuration.ORIENTATION_LANDSCAPE);
+            check(selectedTab() == 2 && resultRows() == 42 && hasTextStarting("B-17 · UniBridge"),
+                    "results tab, filter and selection survive landscape rotation");
+            check(headerFullyVisible(), "three-tab header fits in landscape");
+            check(selectedTabFullyVisible(), "selected results tab scrolls into view after rotation");
+            capture("map-smoke-results-landscape.png");
+            rotate(Configuration.ORIENTATION_PORTRAIT);
+            runOnMainSync(() -> ((TextView) current.get().findViewById(R.id.search)).setText("zz-no-such-paper"));
+            waitForIdleSync();
+            check(selectedTab() == 2 && resultRows() == 0 && hasTextStarting("Không có địa điểm phù hợp."),
+                    "empty results keep their tab and show recovery instructions");
+            check(scrollY() == 0, "changing filter resets results to the top");
+            rotate(Configuration.ORIENTATION_LANDSCAPE);
+            check(selectedTab() == 2 && hasText("Kết quả · 0"), "empty results survive rotation");
+            clickId(R.id.filter_clear);
+            check(tabCount() == 2 && selectedTab() == 0 && hasTextStarting("B-17 · UniBridge")
+                    && hasText("Quan tâm · 1") && hasText("✓ Đã đăng ký P-B · 65/80"),
+                    "clearing results restores details and preserves all user data");
+            rotate(Configuration.ORIENTATION_PORTRAIT);
+
             result.putString("stream", "PASS: " + checks + " device checks (tap, pan, pinch, reset, filters, "
-                    + "interests, registration, sheet, rotation)\n");
+                    + "interests, registration, sheet, results, scrolling, rotation)\n");
             resultCode = Activity.RESULT_OK;
         } catch (Throwable failure) {
             result.putString("stream", "FAIL after " + checks + " checks: " + failure + "\n"
@@ -272,6 +334,62 @@ public final class MapSmokeInstrumentation extends Instrumentation {
     private boolean visible(int id) {
         AtomicReference<Boolean> result = new AtomicReference<>(false);
         runOnMainSync(() -> result.set(current.get().findViewById(id).isShown()));
+        return result.get();
+    }
+
+    private int tabCount() {
+        AtomicReference<Integer> result = new AtomicReference<>();
+        runOnMainSync(() -> result.set(((TabLayout) current.get().findViewById(R.id.sheet_tabs)).getTabCount()));
+        return result.get();
+    }
+
+    private int selectedTab() {
+        AtomicReference<Integer> result = new AtomicReference<>();
+        runOnMainSync(() -> result.set(((TabLayout) current.get().findViewById(R.id.sheet_tabs)).getSelectedTabPosition()));
+        return result.get();
+    }
+
+    private boolean selectedTabFullyVisible() {
+        AtomicReference<Boolean> result = new AtomicReference<>(false);
+        runOnMainSync(() -> {
+            TabLayout tabs = current.get().findViewById(R.id.sheet_tabs);
+            View label = tabs.getTabAt(tabs.getSelectedTabPosition()).getCustomView();
+            android.graphics.Rect seen = new android.graphics.Rect();
+            result.set(label != null && label.getGlobalVisibleRect(seen)
+                    && seen.width() >= label.getWidth() && seen.height() >= label.getHeight());
+        });
+        return result.get();
+    }
+
+    private int resultRows() {
+        AtomicReference<Integer> result = new AtomicReference<>(0);
+        runOnMainSync(() -> {
+            ViewGroup content = current.get().findViewById(R.id.sheet_body_content);
+            for (int i = 0; i < content.getChildCount(); i++) {
+                View child = content.getChildAt(i);
+                if (child instanceof ViewGroup && child.isClickable()) result.set(result.get() + 1);
+            }
+        });
+        return result.get();
+    }
+
+    private View resultRow(String prefix) {
+        View view = find(current.get().findViewById(R.id.sheet_body_content), candidate -> candidate instanceof TextView
+                && ((TextView) candidate).getText().toString().startsWith(prefix));
+        if (view == null) throw new AssertionError("Missing result: " + prefix);
+        while (!view.isClickable() && view.getParent() instanceof View) view = (View) view.getParent();
+        return view;
+    }
+
+    private int scrollY() {
+        AtomicReference<Integer> result = new AtomicReference<>();
+        runOnMainSync(() -> result.set(current.get().findViewById(R.id.sheet_body).getScrollY()));
+        return result.get();
+    }
+
+    private int viewHeight(int id) {
+        AtomicReference<Integer> result = new AtomicReference<>();
+        runOnMainSync(() -> result.set(current.get().findViewById(id).getHeight()));
         return result.get();
     }
 
@@ -381,6 +499,10 @@ public final class MapSmokeInstrumentation extends Instrumentation {
         if (x < f[0] || x > f[0] + f[2] || y < f[1] || y > f[1] + f[3]) {
             throw new AssertionError("Test target outside viewport: " + object.id);
         }
+        tap(x, y);
+    }
+
+    private void tap(float x, float y) {
         long now = SystemClock.uptimeMillis();
         pointer(now, now, MotionEvent.ACTION_DOWN, new float[]{x}, new float[]{y});
         SystemClock.sleep(40);

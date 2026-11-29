@@ -19,7 +19,7 @@ import vn.edu.mobile.spatialmap.model.Session;
 public final class ConferenceState {
     public enum Availability { OPEN, FULL, CLOSED, NONE }
     public enum Eligibility { AVAILABLE, REGISTERED, FULL, CLOSED, NO_SESSION }
-    public enum Tab { DETAILS, INTERESTS }
+    public enum Tab { DETAILS, INTERESTS, RESULTS }
 
     public final ConferenceData data;
     private final SearchIndex index;
@@ -108,7 +108,9 @@ public final class ConferenceState {
     }
 
     public void setSheetExpanded(boolean expanded) { sheetExpanded = expanded; }
-    public void setTab(Tab value) { tab = value == null ? Tab.DETAILS : value; }
+    public void setTab(Tab value) {
+        tab = value == null || (value == Tab.RESULTS && !filter.isActive()) ? Tab.DETAILS : value;
+    }
 
     // ---- Interests -----------------------------------------------------------------------
 
@@ -196,6 +198,8 @@ public final class ConferenceState {
     }
 
     private void recomputeMatches() {
+        // The results tab exists only while a filter is active, including an empty result.
+        if (!filter.isActive() && tab == Tab.RESULTS) tab = Tab.DETAILS;
         matches.clear();
         String query = filter.normalizedQuery();
         for (MapObject object : data.objects) {

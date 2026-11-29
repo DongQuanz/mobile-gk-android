@@ -37,6 +37,9 @@
     <string name="tab_details">Chi tiết</string>
     <string name="tab_interests">Quan tâm</string>
     <string name="tab_interests_count">Quan tâm · %1$d</string>
+    <string name="tab_results_count">Kết quả · %1$d</string>
+    <string name="results_summary" tools:ignore="PluralsCandidate">%1$d địa điểm phù hợp · Chạm để định vị trên sơ đồ.</string>
+    <string name="results_empty">Không có địa điểm phù hợp. Thử đổi điều kiện hoặc xóa bộ lọc.</string>
     <string name="explore_title">Khám phá hội nghị</string>
     <string name="explore_summary" tools:ignore="PluralsCandidate">%1$d phiên còn nhận · %2$d quan tâm · %3$d đã đăng ký</string>
     <string name="header_hint">Chạm hội trường, phòng hoặc bảng poster để xem chi tiết.</string>

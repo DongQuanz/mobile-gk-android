@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean landscape, rendering;
     private int peek, sheetHeight, sheetWidth, topInset, legendBand;
     private String bodyKey;
+    private MapFilter bodyFilter;
 
     private View coordinator, mapContainer, sheet, header, divider, fabs, fabZoomIn, fabZoomOut;
     private View filterStrip, optionsScroll, snackHost;
@@ -204,28 +205,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setUpTabs() {
-        // Own labels: TabLayout shrinks text that changes after the first measure.
-        int[][] states = {{android.R.attr.state_selected}, {}};
-        ColorStateList colors = new ColorStateList(states, new int[]{color(R.color.brand), color(R.color.muted)});
-        for (int label : new int[]{R.string.tab_details, R.string.tab_interests}) {
-            TextView text = new TextView(this);
-            text.setText(label);
-            text.setGravity(Gravity.CENTER);
-            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            text.setTextColor(colors);
-            text.setMaxLines(1);
-            tabs.addTab(tabs.newTab().setCustomView(text));
-        }
+        addSheetTab(R.string.tab_details);
+        addSheetTab(R.string.tab_interests);
+        // Dynamic labels are measured after selection/restoration. Keep the selected tab
+        // in view once the final widths are known, especially in the narrow landscape sheet.
+        tabs.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            int selected = tabs.getSelectedTabPosition();
+            if (selected >= 0) tabs.setScrollPosition(selected, 0, true);
+        });
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override public void onTabSelected(TabLayout.Tab tab) {
                 if (rendering) return;
-                model.setTab(tab.getPosition() == 0 ? ConferenceState.Tab.DETAILS : ConferenceState.Tab.INTERESTS);
+                model.setTab(ConferenceState.Tab.values()[tab.getPosition()]);
+                hideKeyboard();
                 expandSheet();
             }
             @Override public void onTabUnselected(TabLayout.Tab tab) { }
-            @Override public void onTabReselected(TabLayout.Tab tab) { if (!rendering) expandSheet(); }
+            @Override public void onTabReselected(TabLayout.Tab tab) {
+                if (!rendering) { hideKeyboard(); expandSheet(); }
+            }
         });
+    }
+
+    private void addSheetTab(int label) {
+        // Own labels: TabLayout shrinks text that changes after the first measure.
+        int[][] states = {{android.R.attr.state_selected}, {}};
+        ColorStateList colors = new ColorStateList(states, new int[]{color(R.color.brand), color(R.color.muted)});
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setGravity(Gravity.CENTER);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        text.setTextColor(colors);
+        text.setMaxLines(1);
+        tabs.addTab(tabs.newTab().setCustomView(text));
     }
 
     private void setUpSheet() {
@@ -436,7 +449,16 @@ public class MainActivity extends AppCompatActivity {
             ((TextView) interests.getCustomView()).setText(count > 0
                     ? getString(R.string.tab_interests_count, count) : getString(R.string.tab_interests));
         }
-        int index = state.tab() == ConferenceState.Tab.DETAILS ? 0 : 1;
+        if (state.filter().isActive()) {
+            if (tabs.getTabCount() == 2) addSheetTab(R.string.tab_results_count);
+            TabLayout.Tab results = tabs.getTabAt(2);
+            if (results != null && results.getCustomView() instanceof TextView) {
+                ((TextView) results.getCustomView()).setText(getString(R.string.tab_results_count, state.matchCount()));
+            }
+        } else if (tabs.getTabCount() == 3) {
+            tabs.removeTabAt(2);
+        }
+        int index = state.tab().ordinal();
         if (tabs.getSelectedTabPosition() != index) tabs.selectTab(tabs.getTabAt(index));
     }
 
@@ -548,11 +570,21 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderBody() {
-        String key = state.tab() + "/" + state.selectedId();
+        String key = state.tab().name();
+        if (state.tab() == ConferenceState.Tab.DETAILS) key += "/" + state.selectedId();
+        int scrollY = bodyScroll.getScrollY();
+        boolean resetScroll = !key.equals(bodyKey)
+                || (state.tab() == ConferenceState.Tab.RESULTS && state.filter() != bodyFilter);
         body.removeAllViews();
-        if (state.tab() == ConferenceState.Tab.DETAILS) renderDetails(); else renderInterests();
-        if (!key.equals(bodyKey)) bodyScroll.scrollTo(0, 0);
+        switch (state.tab()) {
+            case DETAILS: renderDetails(); break;
+            case INTERESTS: renderInterests(); break;
+            case RESULTS: renderResults(); break;
+        }
+        // Rebuilding list children must not jump back to the top when a row is selected.
+        bodyScroll.scrollTo(0, resetScroll ? 0 : scrollY);
         bodyKey = key;
+        bodyFilter = state.filter();
     }
 
     private void renderDetails() {
@@ -646,16 +678,21 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void renderResults() {
+        if (state.matchCount() == 0) {
+            addText(body, getString(R.string.results_empty), 14, R.color.muted, false);
+            body.addView(textButton(getString(R.string.clear_filter), v -> model.clearFilter()));
+            return;
+        }
+        addText(body, getString(R.string.results_summary, state.matchCount()), 12, R.color.muted, false);
+        // Stable map order, using exactly the same cached matches as the Canvas and strip.
+        for (MapObject object : data.objects) {
+            if (state.matches(object.id)) objectRow(object);
+        }
+    }
+
     private void interestRow(MapObject object) {
-        PosterPresentation poster = data.poster(object.posterId);
-        List<String> badges = new ArrayList<>();
-        badges.add(statusLabel(object));
-        if (state.isRegistered(object.sessionId)) badges.add(getString(R.string.label_registered));
-        if (!state.matches(object.id)) badges.add(getString(R.string.label_outside));
-        LinearLayout row = listRow(getString(R.string.object_heading, object.code,
-                poster != null ? poster.title : object.name), TextUtils.join(" · ", badges),
-                statusColor(object), object.id.equals(state.selectedId()));
-        row.setOnClickListener(v -> locate(object));
+        LinearLayout row = objectRow(object);
         ImageButton remove = new ImageButton(this);
         remove.setImageResource(R.drawable.ic_close);
         remove.setImageTintList(ColorStateList.valueOf(color(R.color.muted)));
@@ -663,6 +700,20 @@ public class MainActivity extends AppCompatActivity {
         remove.setContentDescription(getString(R.string.remove_interest, object.code));
         remove.setOnClickListener(v -> removeInterest(object));
         row.addView(remove, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    }
+
+    private LinearLayout objectRow(MapObject object) {
+        PosterPresentation poster = data.poster(object.posterId);
+        List<String> badges = new ArrayList<>();
+        badges.add(statusLabel(object));
+        if (state.isInterest(object.id)) badges.add(getString(R.string.btn_interest_saved));
+        if (state.isRegistered(object.sessionId)) badges.add(getString(R.string.label_registered));
+        if (!state.matches(object.id)) badges.add(getString(R.string.label_outside));
+        LinearLayout row = listRow(getString(R.string.object_heading, object.code,
+                poster != null ? poster.title : object.name), TextUtils.join(" · ", badges),
+                statusColor(object), object.id.equals(state.selectedId()));
+        row.setOnClickListener(v -> locate(object));
+        return row;
     }
 
     private void registeredRow(Session session, MapObject via) {

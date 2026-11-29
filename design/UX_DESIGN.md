@@ -176,7 +176,7 @@ Chuyển động: Reset View và định vị dùng `ValueAnimator` 300 ms, nộ
 | Mở rộng — hội trường/phòng | Tên phiên, chủ đề, thời gian, diễn giả/chủ tọa, thanh sức chứa, trạng thái, ghi chú lọc nếu có. | Danh sách cuộn: biểu tượng loại, mã, tên, tình trạng phiên, nhãn “Đã đăng ký” và “Ngoài bộ lọc”. Chạm để định vị, nút ✕ để xóa. Nhóm “Phiên đã đăng ký” ở cuối. |
 | Mở rộng — bảng poster | Mã bài, tiêu đề, tác giả, đơn vị, tóm tắt cuộn được, khu/bảng, poster session và thời gian. | Như trên. |
 
-Khi đang lọc, có thêm tab **Kết quả** liệt kê đối tượng khớp điều kiện; chạm để định vị (ưu tiên thấp, có thể thay bằng nút chuyển qua lại kết quả trên dải lọc).
+Khi đang lọc, có thêm tab **Kết quả** liệt kê đối tượng khớp điều kiện; chạm để chọn và định vị, giữ tab danh sách. Đã triển khai ngày 29/11/2026: số lượng khớp Canvas, thứ tự theo sơ đồ, trạng thái rỗng có nút xóa lọc; xóa hết điều kiện thì về Chi tiết và giữ lựa chọn, quan tâm, đăng ký. Danh sách giữ vị trí cuộn khi chọn một mục, trở về đầu khi đổi điều kiện lọc. Thanh tab cuộn ngang nếu không đủ chỗ.
 
 ### 6.2. Quy tắc đồng bộ
 

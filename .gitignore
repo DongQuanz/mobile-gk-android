@@ -11,11 +11,13 @@ local.properties
 .DS_Store
 Thumbs.db
 
-# Workspace-only instructions, records and tooling must stay outside this repo.
+__pycache__/
+
+# Workspace-only instructions and tooling must stay outside this repo.
+# AI log, test plan and screenshots live in docs/ and are tracked.
 AGENTS.md
-AI_LOG.md
+/AI_LOG.md
 /REQUIREMENTS.md
-/docs/
 /scripts/
 /.vscode/
 /internal/

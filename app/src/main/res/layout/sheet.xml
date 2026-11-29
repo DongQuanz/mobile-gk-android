@@ -25,7 +25,9 @@
         android:background="@android:color/transparent"
         app:tabGravity="fill"
         app:tabIndicatorFullWidth="false"
-        app:tabMode="fixed"
+        app:tabMode="auto"
+        app:tabPaddingStart="8dp"
+        app:tabPaddingEnd="8dp"
         app:tabTextAppearance="@style/TextAppearance.Material3.LabelLarge" />
 
     <LinearLayout

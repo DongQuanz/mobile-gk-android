@@ -31,6 +31,7 @@ public final class CoreChecks {
         viewportInsets();
         searchAndFilter();
         interestsAndRegistration();
+        resultsTab();
         System.out.println("PASS: " + groups + " groups, " + checks + " checks");
     }
 
@@ -404,6 +405,42 @@ public final class CoreChecks {
         check(restored.matchCount() == 45 && restored.sheetExpanded()
                 && restored.tab() == ConferenceState.Tab.INTERESTS, "restore keeps filter and sheet state");
         passed("interest order/undo and mock registration rules");
+    }
+
+    private static void resultsTab() {
+        ConferenceState state = new ConferenceState(ConferenceData.createDemo());
+        state.setTab(ConferenceState.Tab.RESULTS);
+        check(state.tab() == ConferenceState.Tab.DETAILS, "results cannot open without an active filter");
+        state.select("B-17");
+        state.toggleInterest("B-17");
+        state.requestRegistration();
+        state.confirmRegistration();
+        state.setFilter(MapFilter.EMPTY.withQuery("DICH MAY"));
+        state.setTab(ConferenceState.Tab.RESULTS);
+        state.select("B-03");
+        check(state.tab() == ConferenceState.Tab.RESULTS && state.matchCount() == 42,
+                "list selection keeps the results tab and filter");
+        state.setFilter(MapFilter.EMPTY.withQuery("no-such-conference-paper"));
+        check(state.tab() == ConferenceState.Tab.RESULTS && state.matchCount() == 0,
+                "empty results keep their tab available");
+        ConferenceState restored = new ConferenceState(state.data);
+        restored.restore("B-03", state.interests(), List.of("P-B"), List.of("B-17"),
+                state.filter(), true, ConferenceState.Tab.RESULTS, null, null);
+        check(restored.tab() == ConferenceState.Tab.RESULTS && restored.matchCount() == 0
+                && restored.sheetExpanded(), "restoring empty results keeps the tab and sheet state");
+        restored.clearFilter();
+        check(restored.tab() == ConferenceState.Tab.DETAILS && "B-03".equals(restored.selectedId())
+                && restored.isInterest("B-17") && restored.isRegistered("P-B"),
+                "clearing results returns to details without losing user data");
+        state.setFilter(MapFilter.EMPTY.withQuery("   "));
+        check(state.tab() == ConferenceState.Tab.DETAILS, "removing the final condition closes results");
+        state.setTab(ConferenceState.Tab.INTERESTS);
+        state.clearFilter();
+        check(state.tab() == ConferenceState.Tab.INTERESTS, "clear filter keeps a non-results tab");
+        restored.restore("B-17", null, null, null, MapFilter.EMPTY, false, ConferenceState.Tab.RESULTS, null, null);
+        check(restored.tab() == ConferenceState.Tab.DETAILS,
+                "restoring a stale results tab without a filter falls back to details");
+        passed("results tab lifecycle and preserved selection, bookmarks and registration");
     }
 
     private static MapObject hit(ConferenceData data, float x, float y, float scale) {
