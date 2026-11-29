@@ -1,0 +1,2 @@
+PASS: 62 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=full)
+PASS: 29 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=edge)

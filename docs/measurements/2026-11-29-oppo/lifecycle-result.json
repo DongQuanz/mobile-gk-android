@@ -1,0 +1,76 @@
+{
+  "pid_before": "31003",
+  "pid_after": "31695",
+  "before": {
+    "search": "DICH MAY",
+    "header_tag": "POSTER B · ĐA NGÔN NGỮ & DỊCH MÁY",
+    "header_title": "B-01 · Analysis of Multi-Source Language Training in Cross-Lingual Transfer",
+    "header_subtitle": "✓ Đã đăng ký P-B · 65/80",
+    "btn_secondary": "Đã lưu",
+    "btn_primary": "Hủy đăng ký",
+    "filter_strip_text": "Đang lọc: Khu B · “DICH MAY” — 42 kết quả",
+    "tabs": [
+      [
+        "Chi tiết",
+        "false"
+      ],
+      [
+        "Quan tâm · 1",
+        "false"
+      ],
+      [
+        "Kết quả · 42",
+        "true"
+      ]
+    ],
+    "visible_registration": [
+      "✓ Đã đăng ký P-B · 65/80"
+    ]
+  },
+  "after": {
+    "search": "DICH MAY",
+    "header_tag": "POSTER B · ĐA NGÔN NGỮ & DỊCH MÁY",
+    "header_title": "B-01 · Analysis of Multi-Source Language Training in Cross-Lingual Transfer",
+    "header_subtitle": "✓ Đã đăng ký P-B · 65/80",
+    "btn_secondary": "Đã lưu",
+    "btn_primary": "Hủy đăng ký",
+    "filter_strip_text": "Đang lọc: Khu B · “DICH MAY” — 42 kết quả",
+    "tabs": [
+      [
+        "Chi tiết",
+        "false"
+      ],
+      [
+        "Quan tâm · 1",
+        "false"
+      ],
+      [
+        "Kết quả · 42",
+        "true"
+      ]
+    ],
+    "visible_registration": [
+      "✓ Đã đăng ký P-B · 65/80"
+    ]
+  },
+  "checks": {
+    "search": true,
+    "header_tag": true,
+    "header_title": true,
+    "header_subtitle": true,
+    "btn_secondary": true,
+    "btn_primary": true,
+    "filter_strip_text": true,
+    "tabs": true,
+    "visible_registration": true,
+    "process_recreated": true,
+    "camera_pixels_match": true
+  },
+  "map_region": [
+    0,
+    924,
+    1080,
+    1251
+  ],
+  "map_mean_absolute_pixel_difference": 0.0
+}

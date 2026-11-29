@@ -17,6 +17,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -65,7 +66,7 @@ public class MainActivity extends AppCompatActivity {
     private ConferenceData data;
     private ConferenceMapView map;
     private BottomSheetBehavior<View> behavior;
-    private boolean landscape, rendering;
+    private boolean landscape, rendering, geometryPending;
     private int peek, sheetHeight, sheetWidth, topInset, legendBand;
     private String bodyKey;
     private MapFilter bodyFilter;
@@ -99,7 +100,6 @@ public class MainActivity extends AppCompatActivity {
         map = new ConferenceMapView(this, state);
         ((FrameLayout) mapContainer).addView(map, 0, new FrameLayout.LayoutParams(-1, -1));
         map.setListener(model::select);
-        map.restoreCamera(model.camera());
 
         findViewById(R.id.fab_reset).setOnClickListener(v -> map.resetView());
         fabZoomIn.setOnClickListener(v -> map.zoomBy(1.4f));
@@ -117,6 +117,23 @@ public class MainActivity extends AppCompatActivity {
 
         coordinator.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> updateGeometry());
         model.state().observe(this, value -> render());
+        restoreCameraAfterLayout(model.camera());
+    }
+
+    /** Restore against the final viewport, before drawing the recreated screen. */
+    private void restoreCameraAfterLayout(float[] saved) {
+        if (saved == null || saved.length != 3) return;
+        coordinator.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                // Geometry updates are posted from layout and can request another pass when
+                // the sheet or filter strip wraps. An intermediate fit may clamp away zoom.
+                if (geometryPending || coordinator.isLayoutRequested()
+                        || map.getWidth() == 0 || map.getHeight() == 0) return false;
+                coordinator.getViewTreeObserver().removeOnPreDrawListener(this);
+                map.restoreCamera(saved);
+                return true;
+            }
+        });
     }
 
     private void bindViews() {
@@ -291,7 +308,13 @@ public class MainActivity extends AppCompatActivity {
         topInset = newTop;
         legendBand = newLegend;
         // Changing layout params inside a layout pass must be deferred.
-        coordinator.post(this::applyGeometry);
+        if (!geometryPending) {
+            geometryPending = true;
+            coordinator.post(() -> {
+                geometryPending = false;
+                applyGeometry();
+            });
+        }
     }
 
     private void applyGeometry() {

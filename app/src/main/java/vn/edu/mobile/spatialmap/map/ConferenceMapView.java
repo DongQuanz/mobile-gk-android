@@ -162,7 +162,10 @@ public final class ConferenceMapView extends View {
                 camera.scale() / camera.fitScale()};
     }
 
-    public void restoreCamera(float[] saved) { pendingCamera = saved; }
+    public void restoreCamera(float[] saved) {
+        pendingCamera = saved;
+        if (getWidth() > 0 && getHeight() > 0) applyGeometry();
+    }
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         cancelAnimation();

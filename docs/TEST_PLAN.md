@@ -2,6 +2,16 @@
 
 Tài liệu ghi môi trường, kết quả kiểm thử qua từng giai đoạn và trạng thái 28 ca kiểm thử đối chiếu với yêu cầu của đề. Cách chạy bộ kiểm thử có trong [README tiếng Anh](../README.md#validation) và [README tiếng Việt](../README.vi.md#kiểm-tra).
 
+## Xác minh máy thật và sửa camera — 29/11/2026
+
+- OPPO Reno14 F 5G, Android 16/API 36; 1080 × 2372, mật độ 480, cỡ chữ 1,0. Suite chính đạt 62 và suite biên đạt 29 kiểm tra trước bản sửa camera.
+- Sửa bộ thử: so chiều rộng bản đồ với vùng ứng dụng sau inset, chờ Snackbar trước khi bấm Hoàn tác và chờ danh sách hết quán tính trước khi lấy tọa độ chạm. Các lượt thất bại trước sửa không được tính là đạt.
+- Lỗi camera được tái hiện trên APK cũ: zoom tương đối 16,615385 giảm còn 14,444445 sau tái tạo màn hình. Bản sửa chờ geometry cuối trong pre-draw; suite `restore` đạt 9 kiểm tra ở sheet mở và thu gọn, giữ tâm world/zoom và dữ liệu. Chạy bằng `adb shell am instrument -w -e suite restore vn.edu.mobile.spatialmap.test/vn.edu.mobile.spatialmap.MapSmokeInstrumentation`.
+- Bản cuối đã thử process death thật: đưa về nền, xác nhận PID cũ chấm dứt bởi `am kill`, mở lại task với PID mới; giữ lựa chọn, lọc, quan tâm, đăng ký, tab/nấc sheet. So ảnh vùng bản đồ trước/sau để xác minh camera. Kết quả tại [JSON khôi phục](measurements/2026-11-29-oppo/lifecycle-result.json).
+- Build/JVM/lint sau sửa thành công: 11 nhóm/19.041 phép, 0 lỗi/13 cảnh báo. Không chạy lại toàn bộ suite chính/biên sau sửa camera; lượt cuối tập trung hồi quy camera và process death.
+- Release trước bản sửa camera: input tự động có 1.196 mẫu, total p50 20,83–21,01 ms, p90 21,95–23,19 ms. Khi thao tác bằng tay, sinh viên xác nhận mượt; gfxinfo ghi 533 khung, 15 khung trễ (2,81%), p50 17 ms, p90 19 ms. Cách cấp input khác nhau; không lấy nghịch đảo thời gian để tuyên bố FPS. Lớp vẽ không đổi trong bản sửa camera.
+- [Kết quả thiết bị và số đo](measurements/2026-11-29-oppo/). Chưa thử 250 đối tượng; nguyên nhân ANR cũ trên máy ảo chưa được xác định.
+
 ## Môi trường
 
 - Windows, JDK 21, Android SDK 36.
@@ -99,7 +109,7 @@ Clone trực tiếp repository GitHub tại commit `02f93731cc561e783a438ce35bb6
 
 **Kiểm tra lại sau các bản sửa cuối:** giữ clone gốc `02f9373`, đồng bộ bảy tệp nguồn thay đổi cục bộ (Activity, manifest, layout sheet, chuỗi và ba lớp Android test). Đây là bản nguồn chưa có commit mới, không gán SHA mới cho snapshot. Chạy lại `clean checkMapCore assembleDebug assembleDebugAndroidTest lintDebug --no-build-cache --max-workers=1 --no-daemon` với heap Gradle 768 MB để phù hợp bộ nhớ máy thử: thành công trong **4 phút 36 giây, 75/75 tác vụ thực thi**, JVM **11 nhóm/19.041 phép**, lint **0 lỗi/12 cảnh báo**. Không có `local.properties` trước/sau; hash cả bảy tệp khớp project. APK từ clone gốc đã được cài thử như trên; APK của snapshot cuối chưa cài riêng, nhưng nguồn khớp bản đã chạy suite chính và biên trên API 26. [Biên bản build](measurements/clean-build-2026-11-29.txt).
 
-## Giới hạn hiện tại
+## Giới hạn trước lượt máy thật
 
 - Chưa thử máy thật. API 26 đã đạt 62 kiểm tra chính và 29 kiểm tra biên sau sửa cấu hình bàn phím; chưa thử chữ lớn trên API 26.
 - Đã đo bản release 2.5D trên SwiftShader, chưa xác nhận độ mượt; chưa thử 250 đối tượng.

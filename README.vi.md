@@ -154,7 +154,7 @@ Trạng thái tương tác nằm trong `ConferenceState`, tách khỏi dữ li�
 
 Các quy tắc chính: bộ lọc chỉ đổi hiển thị, không bỏ chọn và không xóa quan tâm hay đăng ký; Reset View không xóa bộ lọc. Bỏ quan tâm không hủy đăng ký. Sức chứa hiển thị cộng thêm một chỗ của người dùng khi đã đăng ký (P-B 64/80 → 65/80), nên phiên vừa được lấp chỗ cuối sẽ chuyển sang tình trạng đủ chỗ. Tập mục khớp lọc được tính lại khi bộ lọc, danh sách quan tâm hoặc đăng ký thay đổi, không tính trong `onDraw()`. `SearchIndex` chuẩn hóa văn bản một lần khi khởi tạo: tách dấu bằng `Normalizer` NFD, bỏ dấu, đổi `đ` thành `d`, chuyển chữ thường.
 
-Mỗi thay đổi được ghi vào `SavedStateHandle` dưới dạng chuỗi và danh sách chuỗi để hỗ trợ khôi phục trạng thái. Đã kiểm tra trên API 36: xoay màn hình, và một lần hệ thống dừng tiến trình nền (`am kill` khi ứng dụng ở nền) rồi mở lại vẫn khôi phục lọc, nhóm chip đang mở, lựa chọn, quan tâm, tab, nấc sheet và camera. Khi khôi phục, danh sách quan tâm loại ID không tồn tại hoặc trùng; đăng ký loại mã phiên không tồn tại. Camera lưu tâm world của vùng nhìn `V` và tỷ lệ tương đối `scale / fitScale`; khi tạo lại giao diện, ứng dụng tính fit theo `V` mới rồi giới hạn camera.
+Mỗi thay đổi được ghi vào `SavedStateHandle` dưới dạng chuỗi và danh sách chuỗi để hỗ trợ khôi phục trạng thái. Đã kiểm tra trên API 36: xoay màn hình, và một lần hệ thống dừng tiến trình nền (`am kill` khi ứng dụng ở nền) rồi mở lại vẫn khôi phục lọc, nhóm chip đang mở, lựa chọn, quan tâm, tab, nấc sheet và camera. Khi khôi phục, danh sách quan tâm loại ID không tồn tại hoặc trùng; đăng ký loại mã phiên không tồn tại. Camera lưu tâm world của vùng nhìn `V` và tỷ lệ tương đối `scale / fitScale`; khi tạo lại giao diện, ứng dụng chờ sheet và các lớp phủ hoàn tất layout trước khi khôi phục camera theo `V` cuối, tránh kẹp mất zoom ở vùng nhìn tạm thời.
 
 ## Tọa độ và hit-testing
 
@@ -189,7 +189,9 @@ Hit-testing đổi điểm chạm về world và kiểm tra hình chữ nhật *
 
 Danh sách Quan tâm và Kết quả trong sheet được dựng lại từ trạng thái mỗi lần thay đổi, dùng tập ID khớp đã tính sẵn thay vì chạy tìm kiếm riêng. Hiện chưa dùng RecyclerView hoặc đo khung hình khi cập nhật danh sách đủ 180 mục. Chọn một hàng giữ vị trí cuộn; đổi điều kiện lọc trong tab Kết quả đưa danh sách về đầu. AndroidX/Material và dữ liệu 164 bài ACL làm APK debug khoảng 6,9 MB.
 
-Đã đo lại bản release 2.5D ngày 29/11/2026 trên API 36, 1080 × 2400, mật độ 280, GPU phần mềm SwiftShader: hai mức zoom, mỗi mức hai lượt, 300–301 mẫu mỗi lượt. Thời gian ghi lệnh vẽ p50 là 1,76–3,81 ms, nhưng thời gian hoàn thành khung p50 là 310,39–385,60 ms; máy ảo vẫn giật. Settings cùng môi trường cũng có 97,64% khung giật, nhưng cách cấp input khác nên chỉ dùng làm mốc môi trường. **Chưa xác nhận độ mượt**, không quy đổi thời gian ghi lệnh vẽ thành FPS và không kết luận toàn bộ độ trễ do máy ảo. Số liệu, cách đo và giới hạn ở [TEST_PLAN](docs/TEST_PLAN.md#bản-release-25d--29112026), dữ liệu gốc ở [docs/measurements/](docs/measurements/2026-11-29-api36-release/). Chưa đo bản 2.5D bằng GPU host, máy thật hoặc với 250 đối tượng.
+Đã đo lại bản release 2.5D ngày 29/11/2026 trên API 36, 1080 × 2400, mật độ 280, GPU phần mềm SwiftShader: hai mức zoom, mỗi mức hai lượt, 300–301 mẫu mỗi lượt. Thời gian ghi lệnh vẽ p50 là 1,76–3,81 ms, nhưng thời gian hoàn thành khung p50 là 310,39–385,60 ms; máy ảo vẫn giật. Settings cùng môi trường cũng có 97,64% khung giật, nhưng cách cấp input khác nên chỉ dùng làm mốc môi trường. **Chưa xác nhận độ mượt**, không quy đổi thời gian ghi lệnh vẽ thành FPS và không kết luận toàn bộ độ trễ do máy ảo. Số liệu, cách đo và giới hạn ở [TEST_PLAN](docs/TEST_PLAN.md#bản-release-25d--29112026), dữ liệu gốc ở [docs/measurements/](docs/measurements/2026-11-29-api36-release/). Đã bổ sung lượt đo máy thật bên dưới; chưa đo GPU host sau 2.5D hoặc với 250 đối tượng.
+
+**Máy thật:** OPPO Reno14 F 5G, Android 16/API 36, 1080 × 2372, mật độ 480. Sinh viên xác nhận thao tác bằng tay mượt; cửa sổ đo bản release có **533 khung, 15 khung trễ (2,81%), p50 17 ms, p90 19 ms**. Phép đo bằng input tự động có p50 20,83–21,01 ms trên 1.196 mẫu; không quy đổi thời gian thành FPS hay coi hai cách cấp input là tương đương. Số đo này lấy trước bản sửa khôi phục camera; lớp vẽ không đổi. [Bằng chứng máy thật](docs/measurements/2026-11-29-oppo/).
 
 ## Kiểm tra
 
@@ -203,7 +205,8 @@ Kết quả ngày 29/11/2026 trên máy ảo API 36 (1080 × 2400), API 26 (1080
 | Clone sạch | Clone GitHub build/chạy được; đồng bộ bảy tệp sửa cuối rồi clean build đạt 75/75 tác vụ, JVM 19.041 phép, không cần `local.properties`; cache dependency dùng chung |
 | Kiểm tra trên thiết bị | Suite chính đạt 62 kiểm tra trên API 36 và API 26 (chọn/bỏ chọn, pinch, kéo, hit-testing sau Pan/Zoom, Reset, xoay, lọc và kết quả rỗng, Bottom Sheet, quan tâm/đăng ký, tab Kết quả); API 26 đạt thêm suite `edge` 29 kiểm tra |
 | Trường hợp biên và chữ lớn | Suite `edge`: 29 kiểm tra ở cỡ chữ 1,3; suite `font`: 18 kiểm tra ở cỡ chữ 2,0, gồm 180 kết quả, 80 mục quan tâm, xoay dọc/ngang và chữ trên nút không bị cắt |
-| Process death | Đã kiểm tra khôi phục ở phiên bản trước đợt sửa giao diện chữ lớn; chưa chạy lại riêng trên bản sửa cuối |
+| OPPO máy thật | Suite chính 62 và biên 29 đạt trước bản sửa camera; bản cuối đạt **9 kiểm tra hồi quy camera** ở sheet mở/thu gọn |
+| Process death | Bản cuối giữ lựa chọn, lọc, quan tâm, đăng ký, tab, nấc sheet và camera sau `am kill`; ảnh vùng bản đồ trước/sau khớp |
 
 Kết quả từng giai đoạn, lỗi phát hiện nhờ kiểm thử, số đo khung hình và 28 ca kiểm thử: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
@@ -273,12 +276,12 @@ Cách thực hiện: thao tác trên ứng dụng chạy bằng bộ thử `-e s
 | Legend, tìm/lọc, Reset View | Có chỉ báo điều kiện, kết quả rỗng, xóa lọc; Reset giữ lựa chọn/bộ lọc | Đã triển khai; TC-08–10/13 |
 | Expandable Bottom Sheet | Hai nấc, cuộn, chọn/định vị, xóa/Hoàn tác, đồng bộ Canvas | Đã triển khai; TC-11/12/24/27/28 |
 | Kiến trúc, xoay màn hình | Dữ liệu–trạng thái–vẽ tách biệt; ViewModel/SavedStateHandle; bố cục dọc/ngang | Đã kiểm tra xoay trên API 26/36 |
-| Hiệu năng và ổn định | Tái sử dụng tài nguyên đồ họa; số đo release và giới hạn được công bố | **Chưa xác nhận độ mượt; từng gặp ANR trên máy ảo** |
+| Hiệu năng và ổn định | Tái sử dụng tài nguyên đồ họa; số đo release và giới hạn được công bố | Sinh viên xác nhận mượt trên OPPO; ANR cũ trên máy ảo chưa rõ nguyên nhân |
 | Build và hồ sơ | Gradle Wrapper, hướng dẫn chạy, kết quả kiểm thử, nguồn dữ liệu, AI log | Có đủ thành phần; kết quả mới nhất ở TEST_PLAN |
 | Git và video | Ít nhất 7 commit có ý nghĩa từ 27–29/11; video 2:34 có đủ các thao tác bắt buộc | Bản nộp đã được sinh viên rà soát, duyệt và push; xem lịch sử repository |
 | Quyền truy cập | Repo public và hai README đã mở được khi chưa đăng nhập GitHub | Video đúng nhãn Unlisted; trình duyệt tự động bị chặn xác minh bot nên chưa xác nhận phát khi đăng xuất |
 
-**Giới hạn trước khi nộp:** chưa kiểm tra máy thật hoặc 250 đối tượng; process death đã thử ở phiên bản trước bản sửa giao diện cuối. Các giới hạn này không được tính là đã kiểm chứng. Video có tăng tốc cử chỉ khi dựng nên không dùng để kết luận hiệu năng.
+**Giới hạn trước khi nộp:** chưa thử 250 đối tượng hoặc phủ hết các thiết bị; đã kiểm tra OPPO và process death trên bản cuối. Các giới hạn này không được tính là đã kiểm chứng. Video có tăng tốc cử chỉ khi dựng nên không dùng để kết luận hiệu năng.
 
 ## Nhật ký sử dụng AI Agent
 

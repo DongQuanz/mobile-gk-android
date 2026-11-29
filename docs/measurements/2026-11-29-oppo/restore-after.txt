@@ -1,0 +1,1 @@
+PASS: 9 device checks (tap, pan, pinch, reset, filters, interests, registration, sheet, results, scrolling, rotation; suite=restore)

@@ -167,7 +167,7 @@ Filters do not discard selection, interests, or registration. Reset changes only
 
 Matching IDs are recomputed on filter/interest/registration changes, outside `onDraw()`. `SearchIndex` normalizes once with NFD accent removal, `đ` → `d`, and lowercasing. ACL identifiers and session IDs are not searchable fields.
 
-`SavedStateHandle` stores strings/string lists. Restoration removes invalid/duplicate interest IDs and invalid session references. Camera state stores the world center of `V` and `scale / fitScale`. Rotation is covered on API 26/36. Background process death (`am kill`, reopen) was checked on API 36 before final large-font UI fixes and has not been repeated on the final snapshot. Registration is not durably stored after the application lifecycle ends.
+`SavedStateHandle` stores strings/string lists. Restoration removes invalid/duplicate interest IDs and invalid session references. Camera state stores the world center of `V` and `scale / fitScale`. Rotation is covered on API 26/36. Background process death (`am kill`, reopen) was checked on a physical OPPO running API 36. Camera restoration now waits until the sheet and viewport finish layout; a nine-check regression suite covers expanded and collapsed sheets, and the same suite fails on the previous APK. Registration is not durably stored after the application lifecycle ends.
 
 ## Performance
 
@@ -177,9 +177,11 @@ Full-state hatching uses a repeated `LinearGradient`, the dotted floor uses one 
 
 Sheet lists rebuild from state using ordinary views rather than RecyclerView. Long-list behavior is checked with 180 results and 80 interests; update frame times are unmeasured. Selecting rows retains valid scroll position; changing result filters scrolls to the top. The debug APK is approximately 6.9 MB.
 
-**Smoothness remains unconfirmed.** Release 2.5D measurements on API 36, software SwiftShader, 1080 × 2400, density 280: 1,202 frame samples, two zoom levels, two runs each. Draw-command recording p50 was **1.76–3.81 ms**, but total frame duration p50 was **310.39–385.60 ms**; the emulator visibly stuttered. Settings also showed 97.64% janky frames with a different input method, so it is an environmental reference, not an equivalent benchmark. The results do not establish that all delay comes from emulation. Draw/total durations are not converted to FPS.
+**Initial emulator measurements.** Release 2.5D measurements on API 36, software SwiftShader, 1080 × 2400, density 280: 1,202 frame samples, two zoom levels, two runs each. Draw-command recording p50 was **1.76–3.81 ms**, but total frame duration p50 was **310.39–385.60 ms**; the emulator visibly stuttered. Settings also showed 97.64% janky frames with a different input method, so it is an environmental reference, not an equivalent benchmark. The results do not establish that all delay comes from emulation. Draw/total durations are not converted to FPS.
 
-See the [method and limits](docs/TEST_PLAN.md#bản-release-25d--29112026) and [raw evidence](docs/measurements/2026-11-29-api36-release/). Earlier software-rendered emulator runs had ANRs of unresolved cause. The 2.5D version has not been benchmarked on a physical device, host GPU, or with 250 objects. Edited demo footage does not establish smoothness.
+See the [method and limits](docs/TEST_PLAN.md#bản-release-25d--29112026) and [raw evidence](docs/measurements/2026-11-29-api36-release/). Earlier software-rendered emulator runs had ANRs of unresolved cause. Host-GPU measurements after the 2.5D redesign and a 250-object stress test remain outside coverage. Edited demo footage does not establish smoothness.
+
+**Physical-device validation.** On OPPO Reno14 F 5G, Android 16/API 36 (1080 × 2372, density 480), the student reported smooth manual interaction. The corresponding release measurement window recorded **533 frames, 15 janky frames (2.81%), p50 17 ms, p90 19 ms**. Scripted-input release measurements recorded p50 20.83–21.01 ms across 1,196 samples. Input methods differ; neither duration is converted to FPS. These measurements precede the camera-restoration fix; the rendering path is unchanged. [Physical-device evidence](docs/measurements/2026-11-29-oppo/).
 
 ## Validation
 
@@ -194,7 +196,8 @@ Recorded checks on 29 November 2026:
 | Main device suite | **62 checks** on API 36 and API 26: gestures, transformed selection, filters, empty results, sheet, interests/registration, Reset, Results, rotation. |
 | Edge cases | **29 checks** on API 36 at font scale 1.3 and API 26 at 1.0. |
 | Large fonts | **18 checks** on API 36 at font scale 2.0; long lists, both orientations, action-label clipping. |
-| Process death | Earlier version verified; not rerun after final UI changes. |
+| Physical OPPO | Main suite 62 and edge suite 29 passed before the camera fix; final camera regression suite: **9 checks passed**. |
+| Process death | Final APK restored selection, filters, interests, registration, tab and sheet; map-region screenshots match after background process death. |
 
 The [test plan](docs/TEST_PLAN.md) records 28 cases, failed attempts, repairs, evidence, and limits. Passing checks cover the tested scope; they do not resolve performance limits or establish exhaustive device coverage.
 
@@ -259,12 +262,12 @@ The `demo` Instrumentation suite operates the real app using one/two-pointer `Mo
 | Legend, search/filter, Reset | Active conditions, counts, empty/clear actions; Reset retains selection/filters | Implemented; TC-08–10/13 |
 | Expandable Bottom Sheet | Two levels, scroll, locate/select, remove/Undo, synchronization | Implemented; TC-11/12/24/27/28 |
 | Architecture and rotation | Separate model/state/rendering; ViewModel/SavedStateHandle; two layouts | Rotation checked on API 26/36 |
-| Performance/stability | Reused resources, disclosed release measurements | **Smoothness unconfirmed; earlier emulator ANRs unresolved** |
+| Performance/stability | Reused resources, disclosed release measurements | Smooth manual interaction confirmed on OPPO; earlier emulator ANRs unresolved |
 | Build/documentation | Wrapper, run instructions, test evidence, attribution, AI log | Required components present; latest evidence in TEST_PLAN |
 | Git/video | At least seven meaningful commits over 27–29 November; 2:34 demo covers required interactions | Student-approved submission update pushed; see repository history |
 | Access | Public repository and both rendered READMEs verified without GitHub sign-in | YouTube automation reached the unlisted video but was blocked by bot verification; signed-out playback remains unconfirmed |
 
-Physical-device testing, a 250-object stress test, and repeating process-death checks on the final snapshot remain outside verified coverage.
+A 250-object stress test and exhaustive device coverage remain unverified. Physical OPPO testing and final process-death restoration are now covered.
 
 ## AI agent usage log
 

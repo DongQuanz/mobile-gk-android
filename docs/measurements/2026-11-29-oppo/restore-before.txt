@@ -1,0 +1,6 @@
+FAIL after 2 checks: java.lang.AssertionError: recreation preserves normalized zoom with expanded=true (before=16.615385, after=14.444445)
+java.lang.AssertionError: recreation preserves normalized zoom with expanded=true (before=16.615385, after=14.444445)
+	at vn.edu.mobile.spatialmap.MapSmokeInstrumentation.check(MapSmokeInstrumentation.java:1329)
+	at vn.edu.mobile.spatialmap.MapSmokeInstrumentation.runCameraRestoreChecks(MapSmokeInstrumentation.java:351)
+	at vn.edu.mobile.spatialmap.MapSmokeInstrumentation.onStart(MapSmokeInstrumentation.java:73)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2628)

@@ -20,8 +20,10 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 
 import vn.edu.mobile.spatialmap.map.ConferenceMapView;
+import vn.edu.mobile.spatialmap.map.MapCamera;
 import vn.edu.mobile.spatialmap.model.ConferenceData;
 import vn.edu.mobile.spatialmap.model.MapObject;
+import vn.edu.mobile.spatialmap.state.ConferenceState;
 import vn.edu.mobile.spatialmap.state.MapFilter;
 
 /** Device smoke checks using real MotionEvents, without an external test framework. */
@@ -67,6 +69,8 @@ public final class MapSmokeInstrumentation extends Instrumentation {
                 runEdgeChecks(data);
             } else if ("font".equals(suite)) {
                 runLongListChecks(data);
+            } else if ("restore".equals(suite)) {
+                runCameraRestoreChecks(data);
             } else if ("demo".equals(suite)) {
                 runDemo(data);
             } else {
@@ -134,8 +138,12 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             check(hasTextStarting("Đang lọc: Khu B — 45 kết quả") && hasText("Quan tâm · 1"),
                     "filter and interests survive rotation");
             float[] landscape = frame();
-            check(landscape[2] >= current.get().getResources().getDisplayMetrics().widthPixels * .45f,
-                    "landscape V keeps about half the width for the map");
+            // Cutouts and navigation bars can consume more than 10% of a physical screen.
+            // Compare against the inset application content, as the sheet layout does.
+            int usableWidth = viewWidth(R.id.coordinator);
+            check(landscape[2] >= usableWidth / 2f - 1,
+                    "landscape V keeps at least half the usable app width (V="
+                            + landscape[2] + ", app=" + usableWidth + ")");
             check(landscape[0] + landscape[2] <= sheetLeft() + 1, "landscape V ends at the sheet column");
             check(landscape[1] + landscape[3] <= viewEdge(R.id.legend_chip, 1) + 1, "landscape V ends above the legend");
             check(headerFullyVisible(), "landscape collapsed sheet header is fully on screen");
@@ -295,6 +303,61 @@ public final class MapSmokeInstrumentation extends Instrumentation {
     /** Separate suites keep the original smoke sequence usable on the minimum API as well. */
     private MapViewModel model() {
         return new ViewModelProvider((MainActivity) current.get()).get(MapViewModel.class);
+    }
+
+    /** A large normalized zoom must survive the temporary full-view fit during recreation. */
+    private void runCameraRestoreChecks(ConferenceData data) throws java.io.IOException {
+        runOnMainSync(() -> {
+            MapViewModel vm = model();
+            vm.select("B-01");
+            vm.setQuery("DICH MAY");
+            vm.toggleOption(MapFilter.Group.ZONE, "B");
+            vm.openFilterGroup(MapFilter.Group.ZONE);
+            vm.toggleInterest("B-01");
+            vm.requestRegistration();
+            vm.confirmRegistration();
+            vm.setTab(ConferenceState.Tab.RESULTS);
+            BottomSheetBehavior.from(current.get().findViewById(R.id.sheet))
+                    .setState(BottomSheetBehavior.STATE_EXPANDED);
+        });
+        await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_EXPANDED);
+        awaitStableSheetGeometry();
+        runOnMainSync(() -> map().focusObject(data.object("B-01")));
+        SystemClock.sleep(1100);
+        waitForIdleSync();
+        float[] initial = camera();
+        AtomicReference<Float> fullFit = new AtomicReference<>();
+        runOnMainSync(() -> {
+            float density = current.get().getResources().getDisplayMetrics().density;
+            fullFit.set(Math.min(map().getWidth() / density / 2080f, map().getHeight() / density / 1440f));
+        });
+        check(initial[2] * fullFit.get() > MapCamera.MAX_SCALE,
+                "saved zoom would be clamped if restored before viewport overlays");
+        for (boolean expanded : new boolean[]{true, false}) {
+            if (!expanded) {
+                runOnMainSync(() -> BottomSheetBehavior.from(current.get().findViewById(R.id.sheet))
+                        .setState(BottomSheetBehavior.STATE_COLLAPSED));
+                await(() -> sheetStateOnMain() == BottomSheetBehavior.STATE_COLLAPSED);
+                awaitStableSheetGeometry();
+            }
+            float[] before = camera();
+            Activity previous = current.get();
+            runOnMainSync(previous::recreate);
+            await(() -> current.get() != previous && map() != null && map().getWidth() > 0);
+            awaitStableSheetGeometry();
+            float[] after = camera();
+            check(Math.abs(before[0] - after[0]) < .01f && Math.abs(before[1] - after[1]) < .01f,
+                    "recreation preserves world centre with expanded=" + expanded);
+            check(Math.abs(before[2] - after[2]) < .001f,
+                    "recreation preserves normalized zoom with expanded=" + expanded
+                            + " (before=" + before[2] + ", after=" + after[2] + ")");
+            check(selectedTab() == 2 && hasTextStarting("B-01 · ") && resultRows() == 42
+                            && hasText("Quan tâm · 1") && hasText("✓ Đã đăng ký P-B · 65/80"),
+                    "recreation preserves selection, filters, tab, interests and registration");
+            check((sheetState() == BottomSheetBehavior.STATE_EXPANDED) == expanded,
+                    "recreation preserves sheet level");
+            capture("map-restore-" + (expanded ? "expanded" : "collapsed") + ".png");
+        }
     }
 
     private void runEdgeChecks(ConferenceData data) throws java.io.IOException {
@@ -466,11 +529,15 @@ public final class MapSmokeInstrumentation extends Instrumentation {
         int beforeDrag = scrollY();
         drag(x, bottom - 12, x, top + 12);
         check(scrollY() > beforeDrag, "long list scrolls in response to a real finger drag");
+        // IdleSync does not wait for kinetic scrolling. Capture row coordinates only
+        // after the physical gesture's fling has stopped, including on fast devices.
+        awaitStableListScroll();
         runOnMainSync(() -> {
             View row = resultRow(prefix);
             ((NestedScrollView) current.get().findViewById(R.id.sheet_body)).scrollTo(0, row.getTop());
         });
         waitForIdleSync();
+        awaitStableListScroll();
         AtomicReference<float[]> point = new AtomicReference<>();
         runOnMainSync(() -> {
             android.graphics.Rect seen = new android.graphics.Rect();
@@ -554,6 +621,21 @@ public final class MapSmokeInstrumentation extends Instrumentation {
             }
         }
         return null;
+    }
+
+    /** Waits for kinetic scrolling before using a row's on-screen coordinates. */
+    private void awaitStableListScroll() {
+        long deadline = SystemClock.uptimeMillis() + 6000;
+        int previous = Integer.MIN_VALUE, unchanged = 0;
+        while (SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync();
+            int currentScroll = scrollY();
+            unchanged = currentScroll == previous ? unchanged + 1 : 0;
+            if (unchanged >= 3) return;
+            previous = currentScroll;
+            SystemClock.sleep(70);
+        }
+        throw new AssertionError("List did not stop scrolling before the row tap");
     }
 
     /** Selection can add a session tag/action and schedule another sheet layout after rendering. */
@@ -1078,12 +1160,16 @@ public final class MapSmokeInstrumentation extends Instrumentation {
 
     /** Clicks the matching text, or its nearest clickable ancestor (tabs, list rows). */
     private void click(Match match, String label) {
+        // Snackbar replacements are queued; fast devices can reach Undo before it is attached.
+        await(() -> findText(match) != null);
+        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
         runOnMainSync(() -> {
             View view = findText(match);
-            if (view == null) throw new AssertionError("Missing text: " + label);
+            if (view == null) return;
             while (!view.isClickable() && view.getParent() instanceof View) view = (View) view.getParent();
-            view.performClick();
+            clicked.set(view.performClick());
         });
+        if (!clicked.get()) throw new AssertionError("Text is no longer clickable: " + label);
         waitForIdleSync();
         SystemClock.sleep(150);
         waitForIdleSync();
